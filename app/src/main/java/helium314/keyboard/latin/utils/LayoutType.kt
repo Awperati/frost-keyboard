@@ -22,7 +22,7 @@ enum class LayoutType {
             return map
         }
 
-        val LayoutType.folder get() = "layouts${File.separator}${name.lowercase()}"
+        val LayoutType.folder get() = "layouts/${name.lowercase()}" // an asset path: always "/", File.separator breaks the Windows JVM tests
 
         val LayoutType.displayNameId get() = when (this) {
             MAIN -> R.string.subtype_no_language
