@@ -2,6 +2,17 @@
 
 Written 24 Nov 2026 by Builder "bugbust" for Top Dog. Revision 2 (24 Nov 2026): folds in the owner's answer. Status: DRAFT, waiting for the answers in section 11.
 
+## Decisions (24 Nov 2026, relayed by Top Dog; the owner approved building it)
+
+- Base: lean HeliBoard v4.2 fork, confirmed at the M0 gate (docs/BASELINE.md).
+- Languages: **English (Australia) first**, then US and UK. The owner is Australian: the dictionary and spellings (colour, mum, arvo, and so on) must come first. Check in M1 whether HeliBoard ships an en-AU dictionary; if not, build one from the US and UK lists plus Australian words.
+- Swipe typing: **not part of version 1.** A later milestone after v1 is solid (own decoder, section 4 M7).
+- Name "Frost Keyboard", app id `app.frosttech.keyboard`. It is separate from "Frost Keys" (the password manager).
+- Clipboard history: off by default.
+- Test on the emulator first, then a debug APK by file.
+- Keystore: generated on this PC at M9 (the first release), outside any repository, never printed; the path is given to Top Dog then so the owner can back it up.
+- Private repo created: `Awperati/frost-keyboard`.
+
 ## 0. The owner's words
 
 First ask: a keyboard for his Google Pixel 8 that "functions better than all the currently available keyboard applications", "incredibly functionally similar to the iPhone keyboard layout".
