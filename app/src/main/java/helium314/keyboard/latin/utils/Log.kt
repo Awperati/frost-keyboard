@@ -5,9 +5,11 @@ import java.time.LocalDateTime
 import java.util.Date
 
 /**
+ * Frost Keyboard: rule 3 (nothing typed is ever logged). d, i and v do nothing, and R8 removes their call sites together with the strings they
+ * build (see proguard-rules.pro). Only warnings, errors and wtf are kept, and they must never carry typed text. frost/scripts/gate.sh types a
+ * sentinel word on the emulator and fails when it shows up in logcat.
+ *
  * Logger that does the android logging, but also allows reading the log in the app.
- * It's only a little slower than the android logger, but since both are used we end up at
- * half performance (still fast enough to not be noticeable, unless spamming thousands of log lines)
  */
 object Log {
     @JvmStatic
@@ -40,34 +42,34 @@ object Log {
         android.util.Log.w(tag, message)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun i(tag: String?, message: String, e: Throwable?) {
-        log(LogLine('I', tag, "$message\n${e?.stackTraceToString()}"))
-        android.util.Log.i(tag, message, e)
+        // dropped on purpose
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun i(tag: String?, message: String) {
-        log(LogLine('I', tag, message))
-        android.util.Log.i(tag, message)
+        // dropped on purpose
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun d(tag: String?, message: String, e: Throwable?) {
-        log(LogLine('D', tag, "$message\n${e?.stackTraceToString()}"))
-        android.util.Log.d(tag, message, e)
+        // dropped on purpose
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun d(tag: String?, message: String) {
-        log(LogLine('D', tag, message))
-        android.util.Log.d(tag, message)
+        // dropped on purpose
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun v(tag: String?, message: String) {
-        log(LogLine('V', tag, message))
-        android.util.Log.v(tag, message)
+        // dropped on purpose
     }
 
     private fun log(line: LogLine) {

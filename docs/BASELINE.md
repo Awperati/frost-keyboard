@@ -31,3 +31,29 @@ How to reproduce: `frost/scripts/avd-start.sh` (hidden Pixel 8 emulator "frostke
 ## Decision at the M0 gate
 
 Keep the lean-fork plan. Evidence: the stock build is healthy (builds clean in under 4 minutes, no INTERNET permission, one 1.4 MB native engine), and the bulk of its size and startup cost sits in languages, dictionaries, extra permissions and a large settings tree, all strippable. The numbers that matter (frame time, latency, cold start) cannot be judged on a software-rendered emulator, so the first real reading on the Pixel 8 decides whether any module (for example the key painter) must be replaced. Until then nothing is replaced.
+
+# M1 result: lean and private (24 Nov 2026)
+
+Changes: app id `app.frosttech.keyboard` (label "Frost Keyboard"); English only (dictionaries en-GB and en-US kept, 16 others removed; string resources English only); release is arm64-v8a only with resource shrinking; debug is arm64 + x86_64 so the emulator can run it; permissions cut to VIBRATE (removed READ_CONTACTS, READ/WRITE_USER_DICTIONARY, RECEIVE_BOOT_COMPLETED, and the boot actions); contacts and system user-dictionary lookups can no longer be created; `allowBackup=false`; debug, info and verbose log calls removed (see below).
+
+| Measure | Stock v4.2 | After M1 | Target |
+|---|---|---|---|
+| Release APK | 22.4 MB (4 ABIs, 18+ languages) | **5.9 MB** (arm64, English) | <= 12 MB: met |
+| Permissions | 5 (+1 own) | **VIBRATE only** (+1 own signature-level receiver permission) | VIBRATE only: met |
+| INTERNET | none | none | none: met |
+| allowBackup | true | **false** | false: met |
+| Native code in release | 4 ABIs | **arm64-v8a only** | met |
+| Memory PSS after typing (debug, emulator) | 72.8 MB | 71.9 MB | idle <= 60 MB: **not met yet** (debug build, includes dev overhead; the release number and a profile come in M6) |
+| Cold start (emulator, rough) | 1.2 to 1.6 s | 1.2 to 2.3 s (noise) | p95 <= 250 ms on the phone: **unknown until the phone** |
+
+## A privacy leak found and fixed by the new gate
+
+`frost/scripts/gate.sh` types a sentinel word on the emulator and fails if it shows up in logcat. On the first run it FAILED: stock HeliBoard writes the typed word to the system log (`AutoCorrectionUtils: Normalized <typed word>,<suggestion>,...`, a debug-level line that stock debug builds emit). Fix: `Log.d`, `Log.i` and `Log.v` are now empty, R8 removes the call sites (and the strings they build, a small speed gain in the autocorrect path), and only warnings and errors remain. The gate passes now, and it checks the sentinel really reached the text field first (otherwise a typed-nothing run would pass by accident; the first version of the test did exactly that, so it was fixed).
+
+## Gate (frost/scripts/gate.sh, run on the release APK and the emulator)
+
+permissions on the allow-list and no INTERNET; allowBackup false; APK <= 12 MB; arm64 only; sentinel reached the field; sentinel not in logcat; no crash in logcat. All pass.
+
+## Unit tests
+
+The upstream test suite (181 tests) has **15 failures on the untouched v4.2 tag on this PC, and the same 15 after M1**: InputTest (6), ParserTest (4), XLinkTest (3, they need network access to the repository), InputLogicTest (1), StringUtilsTest (1). So M1 added no failure, and the suite is not green on stock here. They need a look in M2: either an environment problem on Windows (Robolectric resources) or tests that upstream skips on its CI. Until then the gate treats exactly these 15 as the known list: any other failure, or a changed count, is red.

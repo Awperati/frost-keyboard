@@ -12,3 +12,10 @@
 # after upgrading to gradle 8, stack traces contain "unknown source"
 -keepattributes SourceFile,LineNumberTable
 -dontobfuscate
+
+# Frost Keyboard rule 3: debug, info and verbose log calls are removed together with the strings they build
+-assumenosideeffects class helium314.keyboard.latin.utils.Log {
+    public static void d(...);
+    public static void i(...);
+    public static void v(...);
+}

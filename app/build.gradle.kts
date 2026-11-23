@@ -10,14 +10,14 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        applicationId = "app.frosttech.keyboard"
         minSdk = 21
         targetSdk = 37
         versionCode = 4201
         versionName = "4.2"
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            // per build type below: release = arm64-v8a (the Pixel 8), debug = arm64-v8a + x86_64 (the test emulator)
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
@@ -25,7 +25,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
-            isShrinkResources = false
+            isShrinkResources = true
+            ndk { abiFilters.add("arm64-v8a") } // the phone only
             isDebuggable = false
             isJniDebuggable = false
         }
@@ -36,6 +37,7 @@ android {
             isJniDebuggable = false
         }
         debug {
+            ndk { abiFilters.addAll(listOf("arm64-v8a", "x86_64")) }
             // "normal" debug has minify for smaller APK to fit the GitHub 25 MB limit when zipped
             // and for better performance in case users want to install a debug APK
             isMinifyEnabled = true
@@ -66,10 +68,14 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "HeliBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "FrostKeyboard_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
+    }
+
+    androidResources {
+        localeFilters += listOf("en") // English only at launch: no translated strings for other languages
     }
 
     buildFeatures {
