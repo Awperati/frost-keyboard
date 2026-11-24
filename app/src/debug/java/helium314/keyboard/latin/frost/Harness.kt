@@ -91,6 +91,9 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         val out = StringBuilder("{\n")
         out.append("\"auWordsUnknownToEngine\":[${auKnown.joinToString(",") { "\"$it\"" }}],\"seed\":$seedValue,\"n\":$n,\"dictionaryWords\":${words.size},\"levels\":[\n")
         val ctxJson = ArrayList<String>()
+        val mc = mustCorrect().map { (typed, want) -> val r = evaluate(typed); Triple(typed, want, if (r.corrected) r.raw else typed) }
+        val mcMisses = mc.filter { it.second != it.third }.map { "${it.first}>${it.third} want ${it.second}" }
+        val mcJson = "\"mustCorrect\":{\"total\":${mc.size},\"right\":${mc.size - mcMisses.size},\"misses\":[${mcMisses.joinToString(",") { "\"${it.replace("\"", "'")}\"" }}]},"
         levels.forEachIndexed { li, confidence ->
             FrostAutocorrectPolicy.marginPercent = margins.getOrNull(li) ?: FrostAutocorrectPolicy.marginPercent
             val threshold = setConfidence(confidence)
@@ -127,7 +130,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             if (li < levels.size - 1) out.append(",")
             out.append("\n")
         }
-        out.append("],\"contextPerLevel\":[${ctxJson.joinToString(",")}],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}]}\n")
+        out.append("],${mcJson}\"contextPerLevel\":[${ctxJson.joinToString(",")}],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}]}\n")
         File(ctx.filesDir, "harness-result.json").writeText(out.toString())
         Log.e("FrostHarness", "done: ${levels.size} levels, $n typo words")
     }
@@ -245,6 +248,14 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     /** The Australian word list that ships with the app: every word on it is typed as a clean word and must not be changed. */
     fun auWords(): List<String> = ctx.assets.open("frost/au-words.txt").bufferedReader().readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
 
+    /** Typed without the apostrophe or capital: the keyboard must fix these (the iPhone does). typed to expected, exact case. */
+    fun mustCorrect() = listOf(
+        "dont" to "don't", "cant" to "can't", "wont" to "won't", "didnt" to "didn't", "doesnt" to "doesn't", "isnt" to "isn't", "wasnt" to "wasn't",
+        "couldnt" to "couldn't", "wouldnt" to "wouldn't", "shouldnt" to "shouldn't", "arent" to "aren't", "hasnt" to "hasn't", "havent" to "haven't",
+        "im" to "I'm", "ive" to "I've", "ill" to "I'll", "youre" to "you're", "theyre" to "they're", "thats" to "that's", "whats" to "what's", "lets" to "let's",
+        "i" to "I", "teh" to "the", "recieve" to "receive", "definately" to "definitely", "seperate" to "separate", "occured" to "occurred", "tommorow" to "tomorrow",
+    )
+
     fun hardWords() = auWords() + listOf(
         // slang and short forms people really type, and words a small dictionary may not hold
         "gonna", "wanna", "gotta", "lol", "omg", "ok", "okay", "yeah", "nope", "yep", "thx", "pls", "bday", "txt",
@@ -259,12 +270,12 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     )
 
     // ---- the engine ----
-    class Eval(val corrected: Boolean, val result: String, val top3: List<String>)
+    class Eval(val corrected: Boolean, val result: String, val top3: List<String>, val raw: String = result)
 
     fun evaluate(typed: String, prev: String? = null, slipAt: Int = -1, intended: Char = ' '): Eval {
         val composer = WordComposer()
         for (c in typed) {
-            var (x, y) = center[c] ?: return Eval(false, typed, emptyList())
+            var (x, y) = center[c] ?: return Eval(false, typed, emptyList(), typed)
             if (slip > 0f && composer.size() == slipAt) { val (ix, iy) = center[intended] ?: (x to y); x = (x + (ix - x) * slip).toInt(); y = (y + (iy - y) * slip).toInt() }
             composer.applyProcessedEvent(Event.createSoftwareKeypressEvent(c.code, 0, x, y, false))
         }
@@ -275,7 +286,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         val list = (0 until words.size()).map { words.getWord(it) }
         val corrected = words.mWillAutoCorrect && list.size > SuggestedWords.INDEX_OF_AUTO_CORRECTION
         val result = if (corrected) list[SuggestedWords.INDEX_OF_AUTO_CORRECTION] else typed
-        return Eval(corrected, result.lowercase(locale), list.take(3).map { it.lowercase(locale) })
+        return Eval(corrected, result.lowercase(locale), list.take(3).map { it.lowercase(locale) }, result)
     }
 
     /** Sets the auto-correction level the way the settings screen does and checks the live settings really changed; returns the threshold in force. */

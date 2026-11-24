@@ -554,6 +554,51 @@ class InputLogicTest {
         assertEquals("hello ", text)
     }
 
+    @Test fun `double space gives no period after punctuation, or in an email or web address field`() {
+        chainInput("hello!")
+        input(' '); input(' ')
+        assertEquals("hello!  ", text) // after ! ? . no extra period
+
+        reset()
+        setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+        chainInput("hello")
+        input(' '); input(' ')
+        assertEquals("hello  ", text)
+
+        reset()
+        setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        chainInput("hello")
+        input(' '); input(' ')
+        assertEquals("hello  ", text)
+    }
+
+    @Test fun `double space after a digit gives a period`() {
+        chainInput("route 66")
+        input(' '); input(' ')
+        assertEquals("route 66. ", text)
+    }
+
+    @Test fun `auto caps at the start, after a sentence end and after a new line, not in the middle`() {
+        setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val capsAtStart = inputLogic.getCurrentAutoCapsState(settingsValues)
+        assert(capsAtStart != 0) { "capital expected in an empty field" }
+        chainInput("hello")
+        assertEquals(0, inputLogic.getCurrentAutoCapsState(settingsValues))
+        chainInput(". ")
+        assert(inputLogic.getCurrentAutoCapsState(settingsValues) != 0) { "capital expected after a full stop and a space" }
+        chainInput("Next? ")
+        assert(inputLogic.getCurrentAutoCapsState(settingsValues) != 0) { "capital expected after ? and a space" }
+        chainInput("Wow! ")
+        assert(inputLogic.getCurrentAutoCapsState(settingsValues) != 0) { "capital expected after ! and a space" }
+        chainInput("and then")
+        assertEquals(0, inputLogic.getCurrentAutoCapsState(settingsValues))
+    }
+
+    @Test fun `auto caps is off in a field that does not ask for it`() {
+        setInputType(InputType.TYPE_CLASS_TEXT)
+        assertEquals(0, inputLogic.getCurrentAutoCapsState(settingsValues))
+    }
+
     @Test fun `no weird space inside multi-"`() {
         chainInput("\"\"\"")
         assertEquals("\"\"\"", text)
