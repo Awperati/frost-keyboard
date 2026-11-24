@@ -160,7 +160,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             val wp = r.mWordProperty ?: break
             if (!wp.mIsNotAWord && !wp.mIsPossiblyOffensive && !wp.mIsBeginningOfSentence && wp.mWord.isNotEmpty()) {
                 words.add(Word(wp.mWord, wp.mProbabilityInfo.mProbability))
-                if (wp.mWord.all { it in 'a'..'z' }) for (ng in wp.mNgrams) {
+                if (wp.mWord.all { it in 'a'..'z' }) for (ng in (wp.mNgrams ?: emptyList<helium314.keyboard.latin.makedict.NgramProperty>())) {
                     val target = ng.mTargetWord.mWord
                     val prob = ng.mTargetWord.mProbabilityInfo.mProbability
                     if (target.all { it in 'a'..'z' } && prob > (prevWord[target]?.second ?: -1)) prevWord[target] = wp.mWord to prob
