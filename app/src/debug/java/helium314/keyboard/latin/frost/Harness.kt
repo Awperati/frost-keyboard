@@ -53,6 +53,8 @@ class HarnessReceiver : BroadcastReceiver() {
 
 private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>) {
     val rnd = Random(seedValue.toLong())
+    var auKnown: List<String> = emptyList() // words of the Australian list the engine does not know (must stay empty)
+    private fun known0(w: String) = false
     var known: Set<String> = emptySet() // every word of the dictionary: a typo that is itself a word is not a typo
     val locale: Locale = Locale.UK // en-GB: the base for Australian English (colour, -ise)
     lateinit var keyboard: Keyboard
@@ -68,16 +70,20 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         keyboard = kb ?: error("the keyboard is not showing: start the test field first")
         buildGeometry()
         val facilitator = DictionaryFacilitatorImpl()
-        facilitator.resetDictionaries(ctx, locale, false, false, false, true, "", null)
+        facilitator.resetDictionaries(ctx, locale, false, false, false, true, "harness-", null) // own file names: never touches the live keyboard's dictionaries
         facilitator.waitForLoadingMainDictionaries(60, TimeUnit.SECONDS)
         check(facilitator.hasAtLeastOneInitializedMainDictionary()) { "the main dictionary did not load" }
+        // the Australian word list loads on its own thread: wait until its words are known
+        var waited = 0
+        while (!facilitator.isValidSuggestionWord("smoko") && waited < 100) { Thread.sleep(100); waited++ }
+        auKnown = auWords().filter { !facilitator.isValidSuggestionWord(it) && !known0(it) }
         suggest = Suggest(facilitator)
         val words = loadWords()
         known = words.mapTo(HashSet()) { it.text.lowercase(locale) }
         val typoWords = sample(words.filter { it.text.length >= 4 && it.text.all { c -> c in 'a'..'z' } }, n)
         val hard = hardWords()
         val out = StringBuilder("{\n")
-        out.append("\"seed\":$seedValue,\"n\":$n,\"dictionaryWords\":${words.size},\"levels\":[\n")
+        out.append("\"auWordsUnknownToEngine\":[${auKnown.joinToString(",") { "\"$it\"" }}],\"seed\":$seedValue,\"n\":$n,\"dictionaryWords\":${words.size},\"levels\":[\n")
         levels.forEachIndexed { li, confidence ->
             val threshold = setConfidence(confidence)
             val typoSet = makeTypos(typoWords) // same seed per level: the typos are the same set at every level

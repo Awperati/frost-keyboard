@@ -26,6 +26,7 @@ import helium314.keyboard.latin.dictionary.Dictionary
 import helium314.keyboard.latin.dictionary.DictionaryFactory
 import helium314.keyboard.latin.dictionary.DictionaryStats
 import helium314.keyboard.latin.dictionary.ExpandableBinaryDictionary
+import helium314.keyboard.latin.dictionary.FrostWordsDictionary
 import helium314.keyboard.latin.dictionary.UserBinaryDictionary
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.personalization.UserHistoryDictionary
@@ -116,8 +117,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 
     override fun usesSameSettings(locales: List<Locale>, contacts: Boolean, apps: Boolean, personalization: Boolean): Boolean {
         val dictGroup = dictionaryGroups[0] // settings are the same for all groups
-        return contacts == dictGroup.hasDict(Dictionary.TYPE_CONTACTS)
-                && apps == dictGroup.hasDict(Dictionary.TYPE_APPS)
+        return apps == dictGroup.hasDict(Dictionary.TYPE_APPS)
                 && personalization == dictGroup.hasDict(Dictionary.TYPE_USER_HISTORY)
                 && locales.size == dictionaryGroups.size
                 && locales.none { findDictionaryGroupWithLocale(dictionaryGroups, it) == null }
@@ -143,8 +143,7 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             Dictionary.TYPE_USER,
             if (useAppsDict) Dictionary.TYPE_APPS else null,
             if (usePersonalizedDicts) Dictionary.TYPE_USER_HISTORY else null,
-            if (useContactsDict && PermissionsUtil.checkAllPermissionsGranted(context, Manifest.permission.READ_CONTACTS))
-                Dictionary.TYPE_CONTACTS else null
+            Dictionary.TYPE_CONTACTS // Frost Keyboard: always on, holds the Australian word list (no contacts in this app)
         )
 
         val (newDictionaryGroups, existingDictsToCleanup) =
@@ -627,8 +626,9 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             try {
                 return when (dictType) {
                     Dictionary.TYPE_USER_HISTORY -> UserHistoryDictionary.getDictionary(context, locale, dictFile, dictNamePrefix)
-                    // no contacts or system user-dictionary permission in Frost Keyboard (privacy rule): these two are never created
-                    Dictionary.TYPE_USER, Dictionary.TYPE_CONTACTS -> null
+                    // no system user-dictionary permission in Frost Keyboard (privacy rule); the contacts slot holds the Australian word list instead
+                    Dictionary.TYPE_USER -> null
+                    Dictionary.TYPE_CONTACTS -> FrostWordsDictionary.getDictionary(context, locale, dictFile, dictNamePrefix)
                     Dictionary.TYPE_APPS -> AppsBinaryDictionary.getDictionary(context, locale, dictFile, dictNamePrefix)
                     else -> throw IllegalArgumentException("unknown dictionary type $dictType")
                 }

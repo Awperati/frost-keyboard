@@ -24,6 +24,7 @@ if [ -n "$TAG" ]; then mkdir -p "$(dirname "$0")/../../docs/autocorrect"; echo "
 echo "$out" | node -e '
 let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);
 console.log("dictionary words:",j.dictionaryWords," typo words per level:",j.levels[0].typoWords," clean words:",j.levels[0].cleanWords);
+console.log("Australian words the engine does not know:",(j.auWordsUnknownToEngine||[]).length,(j.auWordsUnknownToEngine||[]).join(" "));
 console.log("confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%");
 for(const l of j.levels)console.log(String(l.confidence).padEnd(11),String(l.threshold.toFixed(3)).padEnd(10),String(l.correctionRatePct).padEnd(9),String(l.miscorrectionRatePct).padEnd(12),String(l.leftAlonePct).padEnd(12),String(l.barHitPct).padEnd(8),l.falseCorrectionRatePct);
 });'
