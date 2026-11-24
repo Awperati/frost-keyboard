@@ -713,6 +713,45 @@ class InputLogicTest {
         assertEquals("", lastAddedWord)
     }
 
+    /** Random typing in several field kinds: nothing may throw, and the keyboard's idea of the text must always equal the field's (docs/PLAN.md M6, host side). */
+    @Test fun `fuzz typing sequences keep the connection consistent and never crash`() {
+        val kinds = listOf(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+        )
+        val punctuation = "., !?'\"-:;()@/".toList() + listOf('\n')
+        val emoji = listOf(0x1F600, 0x1F30D, 0x1FAE6)
+        for (seed in 1..24) {
+            val rnd = java.util.Random(seed.toLong())
+            reset()
+            setInputType(kinds[seed % kinds.size])
+            for (step in 1..220) {
+                val r = rnd.nextInt(100)
+                try {
+                    when {
+                        r < 58 -> fuzzStep('a'.code + rnd.nextInt(26))
+                        r < 74 -> fuzzStep(' '.code)
+                        r < 84 -> fuzzStep(punctuation[rnd.nextInt(punctuation.size)].code)
+                        r < 88 -> fuzzStep('0'.code + rnd.nextInt(10))
+                        r < 97 -> functionalKeyPress(KeyCode.DELETE)
+                        else -> fuzzStep(emoji[rnd.nextInt(emoji.size)])
+                    }
+                } catch (t: Throwable) {
+                    throw AssertionError("fuzz seed $seed step $step after \"$text\": ${t.message}", t)
+                }
+            }
+        }
+    }
+
+    private fun fuzzStep(codePoint: Int) {
+        latinIME.onEvent(Event.createEventForCodePointFromUnknownSource(codePoint))
+        handleMessages()
+        checkConnectionConsistency()
+    }
+
     @Test fun `remove glide typing word on delete`() {
         glideTypingInput("hello")
         assertEquals("hello", text)
