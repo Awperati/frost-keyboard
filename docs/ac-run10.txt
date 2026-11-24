@@ -1,0 +1,9 @@
+emulator-5560
+dictionary words: 156121  typo words per level: 1290  clean words: 1662
+Australian words the engine does not know: 0 
+margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%
+8           0.65        0.066      87.44     6.51         6.05         92.71    0
+15          0.65        0.066      85.74     4.5          9.77         94.19    0
+with a previous word, margin 8 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+HARNESS-DONE

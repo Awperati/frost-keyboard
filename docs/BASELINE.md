@@ -87,3 +87,18 @@ Unit tests (stock v4.2 had 15 failing): now 174 run, 0 failed, 0 skipped. Cause 
 | 25 | 79.20 | 5.50 | 15.29 | 91.7 | 0 |
 
 Stock was 84.5 / 11.1 wrong / 0.33% clean changed. The neighbour-key class (1163 typos) stays at 10-15% wrong: the harness taps a whole wrong key with no sentence context. Targets (wrong < 3%) not met yet; next: harness with a previous word, backspace veto. Raw: docs/autocorrect/m4b-margins.json.
+
+## M4d: slipped taps (en-GB, 1290 typos + 1662 clean words, seed 7, confidence 0.65, emulator run, 24 Nov)
+
+A wrong-key tap lands 35% of the way from the wrong key towards the right one (a real finger slip), instead of at the wrong key's centre. Neighbour-key typos only.
+
+| margin % | right | WRONG | left alone | right word in bar | clean words changed |
+|---|---|---|---|---|---|
+| 8 | 87.44 | 6.51 | 6.05 | 92.7 | 0 |
+| 15 (default) | 85.74 | 4.50 | 9.77 | 94.2 | 0 |
+
+At margin 15 the neighbour-key class (577 typos): 479 right, 34 wrong, 64 left alone (83% / 5.9% / 11%). With centre taps the same class was 74.7% right / 13% wrong. The engine's own touch-position scoring already helps a lot, so a separate near-edge rule is not needed for slips like these; a rule would only matter for taps that land dead on the wrong key. Targets still open: wrong < 3%.
+
+Previous-word context: the pass printed 0 typos, because the English main dictionary exposes no word pairs through the property reader, so there was nothing to type as context. Needs another source (a small list of common word pairs) before context can be measured.
+
+Quoted bar (on device, `docs/shots/m4d-bar-teh.png`): typing "teh" shows `"Teh"` left, **The** centre (bold, the correction), `Tech` right. Veto: not checked, because the test field has no auto-correct flag so space does not correct there (text stays "Teh "); needs a multi-line test field.
