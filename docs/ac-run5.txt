@@ -1,6 +1,0 @@
-emulator-5560
-dictionary words: 156121  typo words per level: 2563  clean words: 3064
-confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%
-0.24        0.188      60.44     5.19         34.37        92       0.13
-0.65        0.066      84.51     11.12        4.37         88.22    0.33
-0.9         0.017      87.01     11.78        1.21         87.83    0.36
