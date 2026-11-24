@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEBUG BUILDS ONLY: the autocorrect test harness (docs/PLAN.md section 5.2). The release APK has no such receiver; frost/scripts/gate.sh checks that. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver android:name="helium314.keyboard.latin.frost.HarnessReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="app.frosttech.keyboard.HARNESS" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
