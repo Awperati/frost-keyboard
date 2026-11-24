@@ -12,7 +12,7 @@ $A shell ime enable "$P/helium314.keyboard.latin.LatinIME" >/dev/null; $A shell 
 $A shell am force-stop app.frosttech.testfield; $A shell am start -n app.frosttech.testfield/.MainActivity >/dev/null
 for _ in $(seq 1 20); do $A shell dumpsys input_method 2>/dev/null | grep -q mInputShown=true && break; sleep 1; done
 $A shell run-as "$P" rm -f files/harness-result.json
-$A shell am broadcast -a app.frosttech.keyboard.HARNESS -n "$P/helium314.keyboard.latin.frost.HarnessReceiver" --ei n "$N" --ei seed "$SEED" --es levels "$LEVELS" --es margins "${FROST_MARGINS:-}" --es slip "${FROST_SLIP:-0}" >/dev/null
+$A shell am broadcast -a app.frosttech.keyboard.HARNESS -n "$P/helium314.keyboard.latin.frost.HarnessReceiver" --ei n "$N" --ei seed "$SEED" --es levels "$LEVELS" --es margins "${FROST_MARGINS:-}" --es slip "${FROST_SLIP:-0}" --es amb "${FROST_AMB:-}" >/dev/null
 for _ in $(seq 1 600); do
   out="$($A exec-out run-as "$P" cat files/harness-result.json 2>/dev/null)"
   case "$out" in "{"*) break;; esac
@@ -28,5 +28,6 @@ console.log("Australian words the engine does not know:",(j.auWordsUnknownToEngi
 const m=j.marginPercentPerLevel||[];console.log("margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%");
 j.levels.forEach((l,i)=>console.log(String(m[i]).padEnd(11),String(l.confidence).padEnd(11),String(l.threshold.toFixed(3)).padEnd(10),String(l.correctionRatePct).padEnd(9),String(l.miscorrectionRatePct).padEnd(12),String(l.leftAlonePct).padEnd(12),String(l.barHitPct).padEnd(8),l.falseCorrectionRatePct));
 if(j.mustCorrect)console.log("must-correct cases (contractions, capital I, common misspellings):",j.mustCorrect.right+"/"+j.mustCorrect.total,"misses:",j.mustCorrect.misses.join(" | "));
+j.levels.forEach((l,i)=>{if(l.ambiguousTypos){const a=l.ambiguousTypos,u=l.unambiguousTypos,p=(x,y)=>y?(100*x/y).toFixed(1):"-";console.log("margin",m[i],"amb-margin",(j.ambMarginPerLevel||[])[i],"| ambiguous typos",a.total,"right",p(a.right,a.total)+"%","wrong",p(a.wrong,a.total)+"%","left",p(a.left,a.total)+"% | unambiguous",u.total,"right",p(u.right,u.total)+"%","wrong",p(u.wrong,u.total)+"%","left",p(u.left,u.total)+"%")}});
 const c=j.contextPerLevel||[];c.forEach((x,i)=>console.log("with a previous word, margin",m[i],": typos",x.typos,"| no context right/wrong/left",x.noContext.right,x.noContext.wrong,x.noContext.left,"| with context",x.withContext.right,x.withContext.wrong,x.withContext.left));
 });'

@@ -40,11 +40,12 @@ class HarnessReceiver : BroadcastReceiver() {
         val n = intent.getIntExtra("n", 3000)
         val seed = intent.getIntExtra("seed", 7)
         val levels = (intent.getStringExtra("levels") ?: "0.24").split(",").mapNotNull { it.trim().toFloatOrNull() }
+        val ambs = (intent.getStringExtra("amb") ?: "").split(",").mapNotNull { it.trim().toIntOrNull() } // ambiguous-rival margin per level, optional
         val slip = (intent.getStringExtra("slip") ?: "0").toFloatOrNull() ?: 0f // 0: every tap at a key centre; 0.35: a slipped tap lands that far from the wrong key towards the right one
         val margins = (intent.getStringExtra("margins") ?: "").split(",").mapNotNull { it.trim().toIntOrNull() } // one per level, optional
         Thread {
             try {
-                Harness(context.applicationContext, n, seed, levels, margins, slip).run()
+                Harness(context.applicationContext, n, seed, levels, margins, slip, ambs).run()
             } catch (t: Throwable) {
                 Log.e("FrostHarness", "failed: ${t.javaClass.simpleName}: ${t.message}")
                 File(context.filesDir, "harness-result.json").writeText("{\"error\":\"${t.javaClass.simpleName}: ${t.message?.replace('"', '\'')}\"}")
@@ -54,7 +55,7 @@ class HarnessReceiver : BroadcastReceiver() {
     }
 }
 
-private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>, val margins: List<Int>, val slip: Float) {
+private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>, val margins: List<Int>, val slip: Float, val ambs: List<Int>) {
     val rnd = Random(seedValue.toLong())
     var auKnown: List<String> = emptyList() // words of the Australian list the engine does not know (must stay empty)
     private fun known0(w: String) = false
@@ -96,6 +97,8 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         val mcJson = "\"mustCorrect\":{\"total\":${mc.size},\"right\":${mc.size - mcMisses.size},\"misses\":[${mcMisses.joinToString(",") { "\"${it.replace("\"", "'")}\"" }}]},"
         levels.forEachIndexed { li, confidence ->
             FrostAutocorrectPolicy.marginPercent = margins.getOrNull(li) ?: FrostAutocorrectPolicy.marginPercent
+            FrostAutocorrectPolicy.ambiguousMarginPercent = ambs.getOrNull(li) ?: FrostAutocorrectPolicy.ambiguousMarginPercent
+            val amb = IntArray(4); val clear = IntArray(4) // total, right, wrong, left alone: typos with and without another real word one slip away
             val threshold = setConfidence(confidence)
             val typoSet = makeTypos(typoWords) // same seed per level: the typos are the same set at every level
             val res = Result()
@@ -104,6 +107,8 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
                 val right = r.corrected && r.result == t.gold
                 val wrong = r.corrected && r.result != t.gold
                 res.count(t.cls, right, wrong, !r.corrected, r.top3.contains(t.gold))
+                val a = if (hasOtherWordOneSlipAway(t.typed, t.gold)) amb else clear
+                a[0]++; if (right) a[1]++; if (wrong) a[2]++; if (!r.corrected) a[3]++
                 if (!right && res.misses.size < 30) res.misses.add("${t.typed}>${if (r.corrected) r.result else "(left)"} want ${t.gold} [${t.cls}]")
             }
             // the same typos again, those whose intended word has a known word before it: without and with that word as context
@@ -126,11 +131,12 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
                     if (falseSamples.size < 30) falseSamples.add("$w>${r.result}")
                 }
             }
-            out.append(res.json(confidence, threshold, clean.size, changed, falseSamples))
+            fun grp(a: IntArray) = "{\"total\":${a[0]},\"right\":${a[1]},\"wrong\":${a[2]},\"left\":${a[3]}}"
+            out.append(res.json(confidence, threshold, clean.size, changed, falseSamples).removeSuffix("}") + ",\"ambiguousTypos\":${grp(amb)},\"unambiguousTypos\":${grp(clear)}}")
             if (li < levels.size - 1) out.append(",")
             out.append("\n")
         }
-        out.append("],${mcJson}\"contextPerLevel\":[${ctxJson.joinToString(",")}],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}]}\n")
+        out.append("],${mcJson}\"contextPerLevel\":[${ctxJson.joinToString(",")}],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}],\"ambMarginPerLevel\":[${levels.indices.joinToString(",") { (ambs.getOrNull(it) ?: FrostAutocorrectPolicy.ambiguousMarginPercent).toString() }}]}\n")
         File(ctx.filesDir, "harness-result.json").writeText(out.toString())
         Log.e("FrostHarness", "done: ${levels.size} levels, $n typo words")
     }
@@ -243,6 +249,19 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             out.add(Typo(typed, s, cls, slipAt, s[i]))
         }
         return out
+    }
+
+    /** Is there a dictionary word other than the intended one that is a single slip (insert, delete, replace, swap) away from what was typed? Then no policy can know which was meant. */
+    fun hasOtherWordOneSlipAway(typed: String, gold: String): Boolean {
+        val alphabet = "abcdefghijklmnopqrstuvwxyz"
+        fun hit(w: String) = w != typed && w != gold && w in known
+        for (i in typed.indices) {
+            if (hit(typed.removeRange(i, i + 1))) return true
+            for (c in alphabet) if (c != typed[i] && hit(typed.substring(0, i) + c + typed.substring(i + 1))) return true
+            if (i + 1 < typed.length && hit(typed.substring(0, i) + typed[i + 1] + typed[i] + typed.substring(i + 2))) return true
+        }
+        for (i in 0..typed.length) for (c in alphabet) if (hit(typed.substring(0, i) + c + typed.substring(i))) return true
+        return false
     }
 
     /** The Australian word list that ships with the app: every word on it is typed as a clean word and must not be changed. */

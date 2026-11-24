@@ -237,7 +237,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 val rival = suggestionResults.firstOrNull {
                     !it.mWord.equals(firstSuggestion.mWord, ignoreCase = true) && !it.mWord.equals(consideredWord, ignoreCase = true)
                 }
-                if (!FrostAutocorrectPolicy.clearlyAhead(firstSuggestion.mScore, rival?.mScore)) return true to false
+                if (!FrostAutocorrectPolicy.clearlyAhead(firstSuggestion.mScore, rival?.mScore,
+                        rival != null && FrostAutocorrectPolicy.closeEnough(consideredWord, rival.mWord))) return true to false
             }
             // We have a high score, so we need to check if this suggestion is in the correct
             // form to allow auto-correcting to it in this language. For details of how this

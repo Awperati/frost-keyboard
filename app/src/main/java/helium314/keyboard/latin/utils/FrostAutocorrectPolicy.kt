@@ -13,6 +13,9 @@ object FrostAutocorrectPolicy {
     /** The best candidate's score must beat the best rival's by this many percent. Tuned with the harness (docs/autocorrect). */
     @Volatile var marginPercent = 15
 
+    /** Margin when the best rival is itself one slip away from what was typed (two real words could be meant): a guess there is wrong more often, so it needs a bigger lead. */
+    @Volatile var ambiguousMarginPercent = 15
+
     /** Words this long or longer may be two edits away. */
     private const val LONG_WORD = 7
 
@@ -42,9 +45,10 @@ object FrostAutocorrectPolicy {
     }
 
     /** Is the best candidate clearly ahead of the best rival (null: no rival)? */
-    fun clearlyAhead(bestScore: Int, rivalScore: Int?): Boolean {
+    fun clearlyAhead(bestScore: Int, rivalScore: Int?, rivalIsCloseToo: Boolean = false): Boolean {
         if (rivalScore == null) return true
         if (rivalScore <= 0) return true
-        return bestScore.toLong() * 100 >= rivalScore.toLong() * (100 + marginPercent)
+        val margin = if (rivalIsCloseToo) maxOf(marginPercent, ambiguousMarginPercent) else marginPercent
+        return bestScore.toLong() * 100 >= rivalScore.toLong() * (100 + margin)
     }
 }
