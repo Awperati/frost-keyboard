@@ -1,0 +1,18 @@
+emulator-5560
+margin 15: start 'text=""'
+margin 15: typed       text="Teh"
+margin 15: after space text="The "
+margin 15: backspace   text="Teh"
+margin 15: space again text="Teh "
+margin 0: start 'text=""'
+margin 0: typed       text="Teh"
+margin 0: after space text="Teh "
+margin 0: backspace   text="Teh"
+margin 0: space again text="Teh "
+VETO-DONE
+dictionary words: 156121  typo words per level: 1290  clean words: 1662
+Australian words the engine does not know: 0 
+margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%
+15          0.65        0.066      85.74     4.5          9.77         94.19    0
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+ALL-DONE

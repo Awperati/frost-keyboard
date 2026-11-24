@@ -102,3 +102,16 @@ At margin 15 the neighbour-key class (577 typos): 479 right, 34 wrong, 64 left a
 Previous-word context: the pass printed 0 typos, because the English main dictionary exposes no word pairs through the property reader, so there was nothing to type as context. Needs another source (a small list of common word pairs) before context can be measured.
 
 Quoted bar (on device, `docs/shots/m4d-bar-teh.png`): typing "teh" shows `"Teh"` left, **The** centre (bold, the correction), `Tech` right. Veto: not checked, because the test field has no auto-correct flag so space does not correct there (text stays "Teh "); needs a multi-line test field.
+
+## M4e: on-device autocorrect-on-space and backspace veto (24 Nov, Pixel 8 emulator, `frost/scripts/veto-check.sh`)
+
+Typed "teh" in the multi-line test field, then space, backspace, space (field text read back with uiautomator):
+
+| margin | typed | after space | after backspace | after second space |
+|---|---|---|---|---|
+| 15 | Teh | **The ** (corrected) | Teh (undone) | **Teh ** (not corrected again: veto holds) |
+| 0 (run after the 15 run, same install) | Teh | Teh  (no correction) | Teh | Teh  |
+
+The margin-0 row is the veto at work, not a margin effect: "teh" was learned as a known word by the margin-15 run just before, so it stayed alone. That also explains the earlier "Teh " after space (a first attempt had already undone it once). The quoted bar showed `"Teh"` / **The** / `Tech` in both runs.
+
+Context harness: still 0 typos. The English dictionary here has no word-pair data, and next-word prediction for the 400 commonest words returned nothing. So the engine has no pair knowledge except what the user types; the no-context numbers are what real typing gets until the keyboard has learned the user's own phrases. Context cannot be measured with this dictionary.
