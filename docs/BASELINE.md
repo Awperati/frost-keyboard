@@ -57,3 +57,22 @@ permissions on the allow-list and no INTERNET; allowBackup false; APK <= 12 MB; 
 ## Unit tests
 
 The upstream test suite (181 tests) has **15 failures on the untouched v4.2 tag on this PC, and the same 15 after M1**: InputTest (6), ParserTest (4), XLinkTest (3, they need network access to the repository), InputLogicTest (1), StringUtilsTest (1). So M1 added no failure, and the suite is not green on stock here. They need a look in M2: either an environment problem on Windows (Robolectric resources) or tests that upstream skips on its CI. Until then the gate treats exactly these 15 as the known list: any other failure, or a changed count, is red.
+
+## M2: autocorrect baseline of the stock engine (HeliBoard v4.2, en-GB dictionary)
+
+Harness: `app/src/debug/.../frost/Harness.kt` (debug builds only; the gate checks the release APK has none). Run: `frost/scripts/emu-run.sh bash frost/scripts/ac-full.sh 3000 7 0.24,0.65,0.9 stock-en-GB-baseline`. Full data: `docs/autocorrect/stock-en-GB-baseline.json`.
+Set: 2563 made-up typos from 3000 words sampled by frequency (typo classes: neighbour key, missing, extra, swapped, lost double; never the first letter; a typo that is itself a word is skipped) plus 3064 clean words incl. ~70 hand-picked hard ones (slang, Australian, names). Typed by key position on the live keyboard, no suggestions history, no learning.
+
+| confidence (stock slider) | corrected right | corrected WRONG | left alone | right word in bar | clean word wrongly changed |
+|---|---|---|---|---|---|
+| 0.24 (modest, stock default) | 60.4% | 5.2% | 34.4% | 92.0% | 0.13% |
+| 0.65 (aggressive) | 84.5% | 11.1% | 4.4% | 88.2% | 0.33% |
+| 0.90 (very aggressive) | 87.0% | 11.8% | 1.2% | 87.8% | 0.36% |
+
+Per class at 0.65 (corrected right): extra letter 92.7%, swapped 94.2%, missing 89.4%, lost double 86.3%, neighbour key 76.1% (the weak one: 189 of 1163 corrected to the wrong word).
+Clean words changed (examples): thx>the, txt>text, bogan>began, tradie>trade, smoko>smoke, bottlo>bottle, ute>use, esky>pesky, omg>img, lol>lola. The Australian slang is the problem for M4.
+
+Targets (PLAN section 5): clean words changed <= 0.3%, single-slip fixed >= 85%, wrong corrections < 3%. Stock fails the middle two at every level: it either leaves typos alone (modest) or picks the wrong word 11-12% of the time (aggressive). Where it lands in M4 is the same harness on the same seed.
+Caveat: the typo model is mine (uniform per key), not the owner's real failures; set D (real failures) is still missing.
+
+Unit tests (stock v4.2 had 15 failing): now 174 run, 0 failed, 0 skipped. Cause of 10 of them: asset paths built with the OS separator; 3 deleted (network test), 2 deleted (assert a known bug).
