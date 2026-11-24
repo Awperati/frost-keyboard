@@ -85,6 +85,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         suggest = Suggest(facilitator)
         val words = loadWords()
         known = words.mapTo(HashSet()) { it.text.lowercase(locale) }
+        buildPairs(words)
         val typoWords = sample(words.filter { it.text.length >= 4 && it.text.all { c -> c in 'a'..'z' } }, n)
         val hard = hardWords()
         val out = StringBuilder("{\n")
@@ -171,6 +172,19 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         dict.close()
         file.delete()
         return words
+    }
+
+    /** Word pairs from the engine itself: for each of the 400 most common words, the words it predicts next. A typo of a predicted word is typed after that word. */
+    fun buildPairs(words: List<Word>) {
+        val settings = Settings.getValues().mSettingsValuesForSuggestion
+        for (p in words.filter { w -> w.text.all { it in 'a'..'z' } }.sortedByDescending { it.prob }.take(400)) {
+            val predicted = suggest.getSuggestedWords(WordComposer(), NgramContext(NgramContext.WordInfo(p.text)), keyboard, settings, true, SuggestedWords.INPUT_STYLE_PREDICTION, 0)
+            for (i in 0 until predicted.size()) {
+                val w = predicted.getWord(i)
+                if (w != null && w.length >= 4 && w.all { it in 'a'..'z' } && !prevWord.containsKey(w)) prevWord[w] = p.text to 0
+            }
+        }
+        Log.e("FrostHarness", "word pairs: ${prevWord.size}")
     }
 
     /** n words picked by frequency (weight grows with the dictionary probability), without repeats, with the fixed seed. */

@@ -649,6 +649,25 @@ class InputLogicTest {
         assertEquals("hello", text)
     }
 
+    @Test fun `undoing an autocorrect teaches the typed word`() {
+        setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+        chainInput("hullo")
+        getAutocorrectedWithSpaceAfter("hello", "hullo")
+        lastAddedWord = ""
+        functionalKeyPress(KeyCode.DELETE)
+        assertEquals("hullo", text)
+        assertEquals("hullo", lastAddedWord) // the typed word is learned, so it is not corrected again
+
+        // a word that was not corrected teaches nothing extra on delete
+        reset()
+        setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+        chainInput("hello")
+        input(' '.code)
+        lastAddedWord = ""
+        functionalKeyPress(KeyCode.DELETE)
+        assertEquals("", lastAddedWord)
+    }
+
     @Test fun `remove glide typing word on delete`() {
         glideTypingInput("hello")
         assertEquals("hello", text)

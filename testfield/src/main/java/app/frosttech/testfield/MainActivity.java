@@ -20,6 +20,10 @@ public class MainActivity extends Activity {
         EditText field = new EditText(this);
         field.setId(android.R.id.edit);
         field.setContentDescription("testfield");
+        field.setTextColor(0xFF000000); // dark text on the light page: typed and composing text show up in screenshots
+        field.setBackgroundColor(0xFFFFFFFF);
+        field.setMinLines(4);
+        field.setTextSize(24);
         field.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String kind = getIntent().getStringExtra("type");
         int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
