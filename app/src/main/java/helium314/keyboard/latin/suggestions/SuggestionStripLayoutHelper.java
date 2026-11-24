@@ -191,7 +191,16 @@ final class SuggestionStripLayoutHelper {
         if (indexInSuggestedWords >= suggestedWords.size()) {
             return null;
         }
-        final String word = suggestedWords.getLabel(indexInSuggestedWords);
+        String word = suggestedWords.getLabel(indexInSuggestedWords);
+        // Frost: the word as typed is shown in curly quotes when it is not a known word, like the iPhone's three-slot bar
+        if (word != null && !word.isEmpty()
+                && suggestedWords.getInfo(indexInSuggestedWords).isKindOf(SuggestedWordInfo.KIND_TYPED)
+                && !suggestedWords.mTypedWordValid
+                && suggestedWords.mInputStyle != SuggestedWords.INPUT_STYLE_PREDICTION
+                && suggestedWords.mInputStyle != SuggestedWords.INPUT_STYLE_BEGINNING_OF_SENTENCE_PREDICTION
+                && !word.startsWith("“")) {
+            word = "“" + word + "”";
+        }
         // TODO: don't use the index to decide whether this is the auto-correction/typed word, as
         // this is brittle
         final boolean isAutoCorrection = suggestedWords.mWillAutoCorrect
