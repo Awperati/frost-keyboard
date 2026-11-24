@@ -12,6 +12,7 @@ import helium314.keyboard.latin.DictionaryFacilitatorImpl
 import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.Suggest
 import helium314.keyboard.latin.SuggestedWords
+import helium314.keyboard.latin.utils.FrostAutocorrectPolicy
 import helium314.keyboard.latin.WordComposer
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
@@ -39,9 +40,10 @@ class HarnessReceiver : BroadcastReceiver() {
         val n = intent.getIntExtra("n", 3000)
         val seed = intent.getIntExtra("seed", 7)
         val levels = (intent.getStringExtra("levels") ?: "0.24").split(",").mapNotNull { it.trim().toFloatOrNull() }
+        val margins = (intent.getStringExtra("margins") ?: "").split(",").mapNotNull { it.trim().toIntOrNull() } // one per level, optional
         Thread {
             try {
-                Harness(context.applicationContext, n, seed, levels).run()
+                Harness(context.applicationContext, n, seed, levels, margins).run()
             } catch (t: Throwable) {
                 Log.e("FrostHarness", "failed: ${t.javaClass.simpleName}: ${t.message}")
                 File(context.filesDir, "harness-result.json").writeText("{\"error\":\"${t.javaClass.simpleName}: ${t.message?.replace('"', '\'')}\"}")
@@ -51,7 +53,7 @@ class HarnessReceiver : BroadcastReceiver() {
     }
 }
 
-private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>) {
+private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>, val margins: List<Int>) {
     val rnd = Random(seedValue.toLong())
     var auKnown: List<String> = emptyList() // words of the Australian list the engine does not know (must stay empty)
     private fun known0(w: String) = false
@@ -85,6 +87,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         val out = StringBuilder("{\n")
         out.append("\"auWordsUnknownToEngine\":[${auKnown.joinToString(",") { "\"$it\"" }}],\"seed\":$seedValue,\"n\":$n,\"dictionaryWords\":${words.size},\"levels\":[\n")
         levels.forEachIndexed { li, confidence ->
+            FrostAutocorrectPolicy.marginPercent = margins.getOrNull(li) ?: FrostAutocorrectPolicy.marginPercent
             val threshold = setConfidence(confidence)
             val typoSet = makeTypos(typoWords) // same seed per level: the typos are the same set at every level
             val res = Result()
@@ -109,7 +112,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             if (li < levels.size - 1) out.append(",")
             out.append("\n")
         }
-        out.append("]}\n")
+        out.append("],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}]}\n")
         File(ctx.filesDir, "harness-result.json").writeText(out.toString())
         Log.e("FrostHarness", "done: ${levels.size} levels, $n typo words")
     }

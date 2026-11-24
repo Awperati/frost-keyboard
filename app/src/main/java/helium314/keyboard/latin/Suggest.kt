@@ -22,6 +22,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.suggestions.SuggestionStripView
 import helium314.keyboard.latin.utils.AutoCorrectionUtils
+import helium314.keyboard.latin.utils.FrostAutocorrectPolicy
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.BackgroundGatheringCache
 import helium314.keyboard.latin.utils.SuggestionResults
@@ -229,6 +230,14 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 // Score is too low for autocorrect
                 // todo: maybe also do something here depending on ngram context?
                 return true to false
+            }
+            if (!firstSuggestion.isKindOf(SuggestedWordInfo.KIND_WHITELIST) && !firstSuggestion.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)) {
+                // Frost policy: only a small slip, and only when no other word is nearly as good (docs/PLAN.md 5)
+                if (!FrostAutocorrectPolicy.closeEnough(consideredWord, firstSuggestion.mWord)) return true to false
+                val rival = suggestionResults.firstOrNull {
+                    !it.mWord.equals(firstSuggestion.mWord, ignoreCase = true) && !it.mWord.equals(consideredWord, ignoreCase = true)
+                }
+                if (!FrostAutocorrectPolicy.clearlyAhead(firstSuggestion.mScore, rival?.mScore)) return true to false
             }
             // We have a high score, so we need to check if this suggestion is in the correct
             // form to allow auto-correcting to it in this language. For details of how this
