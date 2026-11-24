@@ -1,0 +1,21 @@
+[
+  [
+    { "label": "-" },
+    { "label": "/" },
+    { "label": ":" },
+    { "label": ";" },
+    { "label": "(" },
+    { "label": ")" },
+    { "label": "$" },
+    { "label": "&" },
+    { "label": "@" },
+    { "label": "\"" }
+  ],
+  [
+    { "label": ".", "width": 0.148 },
+    { "label": ",", "width": 0.148 },
+    { "label": "?", "width": 0.148 },
+    { "label": "!", "width": 0.148 },
+    { "label": "'", "width": 0.148 }
+  ]
+]

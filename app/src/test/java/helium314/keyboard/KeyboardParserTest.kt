@@ -466,11 +466,11 @@ f""", // no newline at the end
         val (_, keys) = buildKeyboard(editorInfo, subtype, KeyboardElement.ALPHABET)
         assertEquals(11, keys[0].size)
         assertEquals(11, keys[1].size)
-        assertEquals(10, keys[2].size)
+        assertEquals(10, keys[2].count { it.mCode != -10008 }) // Frost: shorter shift and delete keys leave invisible spacers in this row
         val (_, keys2) = buildKeyboard(editorInfo, subtype, KeyboardElement.ALPHABET_AUTOMATIC_SHIFTED)
         assertEquals(11, keys2[0].size)
         assertEquals(11, keys2[1].size)
-        assertEquals(10, keys2[2].size)
+        assertEquals(10, keys2[2].count { it.mCode != -10008 })
     }
 
     @Test fun `popup key count does not depend on shift for (for simple layout)`() {

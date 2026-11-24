@@ -28,3 +28,4 @@ $ ¢ £ € ¥ ₩ ₽
 [labels]
 symbol: 123
 alphabet: ABC
+shift_symbol: #+=
