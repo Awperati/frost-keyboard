@@ -98,6 +98,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         levels.forEachIndexed { li, confidence ->
             FrostAutocorrectPolicy.marginPercent = margins.getOrNull(li) ?: FrostAutocorrectPolicy.marginPercent
             FrostAutocorrectPolicy.ambiguousMarginPercent = ambs.getOrNull(li) ?: FrostAutocorrectPolicy.ambiguousMarginPercent
+            suggestNanos.clear()
             val amb = IntArray(4); val clear = IntArray(4) // total, right, wrong, left alone: typos with and without another real word one slip away
             val threshold = setConfidence(confidence)
             val typoSet = makeTypos(typoWords) // same seed per level: the typos are the same set at every level
@@ -131,8 +132,10 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
                     if (falseSamples.size < 30) falseSamples.add("$w>${r.result}")
                 }
             }
+            val sorted = suggestNanos.sorted(); fun q(p: Int) = if (sorted.isEmpty()) 0.0 else Math.round(sorted[minOf(sorted.size - 1, (p / 100.0 * sorted.size).toInt())] / 1000.0) / 1000.0
+            val timing = "{\"queries\":${sorted.size},\"p50\":${q(50)},\"p95\":${q(95)},\"max\":${q(100)}}"
             fun grp(a: IntArray) = "{\"total\":${a[0]},\"right\":${a[1]},\"wrong\":${a[2]},\"left\":${a[3]}}"
-            out.append(res.json(confidence, threshold, clean.size, changed, falseSamples).removeSuffix("}") + ",\"ambiguousTypos\":${grp(amb)},\"unambiguousTypos\":${grp(clear)}}")
+            out.append(res.json(confidence, threshold, clean.size, changed, falseSamples).removeSuffix("}") + ",\"ambiguousTypos\":${grp(amb)},\"unambiguousTypos\":${grp(clear)},\"suggestMs\":$timing}")
             if (li < levels.size - 1) out.append(",")
             out.append("\n")
         }
@@ -291,6 +294,8 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     // ---- the engine ----
     class Eval(val corrected: Boolean, val result: String, val top3: List<String>, val raw: String = result)
 
+    val suggestNanos = ArrayList<Long>() // how long each suggestion query took (engine only, key events excluded)
+
     fun evaluate(typed: String, prev: String? = null, slipAt: Int = -1, intended: Char = ' '): Eval {
         val composer = WordComposer()
         for (c in typed) {
@@ -298,10 +303,12 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             if (slip > 0f && composer.size() == slipAt) { val (ix, iy) = center[intended] ?: (x to y); x = (x + (ix - x) * slip).toInt(); y = (y + (iy - y) * slip).toInt() }
             composer.applyProcessedEvent(Event.createSoftwareKeypressEvent(c.code, 0, x, y, false))
         }
+        val t0 = System.nanoTime()
         val words: SuggestedWords = suggest.getSuggestedWords(
             composer, if (prev == null) NgramContext.getEmptyPrevWordsContext(0) else NgramContext(NgramContext.WordInfo(prev)), keyboard,
             Settings.getValues().mSettingsValuesForSuggestion, true, SuggestedWords.INPUT_STYLE_TYPING, 0
         )
+        suggestNanos.add(System.nanoTime() - t0)
         val list = (0 until words.size()).map { words.getWord(it) }
         val corrected = words.mWillAutoCorrect && list.size > SuggestedWords.INDEX_OF_AUTO_CORRECTION
         val result = if (corrected) list[SuggestedWords.INDEX_OF_AUTO_CORRECTION] else typed
