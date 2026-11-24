@@ -11,7 +11,7 @@ package helium314.keyboard.latin.utils
  */
 object FrostAutocorrectPolicy {
     /** The best candidate's score must beat the best rival's by this many percent. Tuned with the harness (docs/autocorrect). */
-    @Volatile var marginPercent = 8
+    @Volatile var marginPercent = 15
 
     /** Words this long or longer may be two edits away. */
     private const val LONG_WORD = 7

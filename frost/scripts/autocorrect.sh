@@ -12,7 +12,7 @@ $A shell ime enable "$P/helium314.keyboard.latin.LatinIME" >/dev/null; $A shell 
 $A shell am force-stop app.frosttech.testfield; $A shell am start -n app.frosttech.testfield/.MainActivity >/dev/null
 for _ in $(seq 1 20); do $A shell dumpsys input_method 2>/dev/null | grep -q mInputShown=true && break; sleep 1; done
 $A shell run-as "$P" rm -f files/harness-result.json
-$A shell am broadcast -a app.frosttech.keyboard.HARNESS -n "$P/helium314.keyboard.latin.frost.HarnessReceiver" --ei n "$N" --ei seed "$SEED" --es levels "$LEVELS" >/dev/null
+$A shell am broadcast -a app.frosttech.keyboard.HARNESS -n "$P/helium314.keyboard.latin.frost.HarnessReceiver" --ei n "$N" --ei seed "$SEED" --es levels "$LEVELS" --es margins "${FROST_MARGINS:-}" >/dev/null
 for _ in $(seq 1 600); do
   out="$($A exec-out run-as "$P" cat files/harness-result.json 2>/dev/null)"
   case "$out" in "{"*) break;; esac
@@ -25,6 +25,6 @@ echo "$out" | node -e '
 let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);
 console.log("dictionary words:",j.dictionaryWords," typo words per level:",j.levels[0].typoWords," clean words:",j.levels[0].cleanWords);
 console.log("Australian words the engine does not know:",(j.auWordsUnknownToEngine||[]).length,(j.auWordsUnknownToEngine||[]).join(" "));
-console.log("confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%");
-for(const l of j.levels)console.log(String(l.confidence).padEnd(11),String(l.threshold.toFixed(3)).padEnd(10),String(l.correctionRatePct).padEnd(9),String(l.miscorrectionRatePct).padEnd(12),String(l.leftAlonePct).padEnd(12),String(l.barHitPct).padEnd(8),l.falseCorrectionRatePct);
+const m=j.marginPercentPerLevel||[];console.log("margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%");
+j.levels.forEach((l,i)=>console.log(String(m[i]).padEnd(11),String(l.confidence).padEnd(11),String(l.threshold.toFixed(3)).padEnd(10),String(l.correctionRatePct).padEnd(9),String(l.miscorrectionRatePct).padEnd(12),String(l.leftAlonePct).padEnd(12),String(l.barHitPct).padEnd(8),l.falseCorrectionRatePct));
 });'

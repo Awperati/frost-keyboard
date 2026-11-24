@@ -76,3 +76,14 @@ Targets (PLAN section 5): clean words changed <= 0.3%, single-slip fixed >= 85%,
 Caveat: the typo model is mine (uniform per key), not the owner's real failures; set D (real failures) is still missing.
 
 Unit tests (stock v4.2 had 15 failing): now 174 run, 0 failed, 0 skipped. Cause of 10 of them: asset paths built with the OS separator; 3 deleted (network test), 2 deleted (assert a known bug).
+
+## M4b: margin sweep (en-GB, 2563 typos + 3162 clean words incl. the Australian list, seed 7, confidence 0.65, emulator run)
+
+| margin % | right | WRONG | left alone | right word in bar | clean words changed |
+|---|---|---|---|---|---|
+| 0 | 84.47 | 10.42 | 5.11 | 88.5 | 0 |
+| 8 | 82.87 | 8.35 | 8.78 | 89.9 | 0 |
+| 15 (default) | 81.58 | 6.98 | 11.43 | 90.7 | 0 |
+| 25 | 79.20 | 5.50 | 15.29 | 91.7 | 0 |
+
+Stock was 84.5 / 11.1 wrong / 0.33% clean changed. The neighbour-key class (1163 typos) stays at 10-15% wrong: the harness taps a whole wrong key with no sentence context. Targets (wrong < 3%) not met yet; next: harness with a previous word, backspace veto. Raw: docs/autocorrect/m4b-margins.json.

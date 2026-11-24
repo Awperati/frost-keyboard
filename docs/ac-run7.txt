@@ -1,0 +1,8 @@
+emulator-5560
+dictionary words: 156121  typo words per level: 2563  clean words: 3162
+Australian words the engine does not know: 0 
+margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%
+0           0.65        0.066      84.47     10.42        5.11         88.53    0
+8           0.65        0.066      82.87     8.35         8.78         89.86    0
+15          0.65        0.066      81.58     6.98         11.43        90.71    0
+25          0.65        0.066      79.2      5.5          15.29        91.65    0

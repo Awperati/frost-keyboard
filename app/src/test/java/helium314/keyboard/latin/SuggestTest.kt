@@ -288,7 +288,7 @@ class SuggestTest {
     @Test fun `typed word is second suggestion if autocorrect is pending`() {
         enableAutocorrect(confidenceVeryAggressive)
         tapTypingSuggestions = suggestionResults(listOf(
-            suggestion("hello", 700000, currentTypingLocale), // 600000 is the limit
+            suggestion("hello", 750000, currentTypingLocale), // 600000 is the limit
             suggestion("hell", 620000, currentTypingLocale),
             suggestion("hem", 100000, currentTypingLocale),
         ))
@@ -441,7 +441,7 @@ class SuggestTest {
     @Test fun `no autocorrect if more than one uppercase character in typed word, but not all uppercase`() {
         enableAutocorrect(confidenceVeryAggressive)
         tapTypingSuggestions = suggestionResults(listOf(
-            suggestion("but", 700000),
+            suggestion("but", 750000),
             suggestion("bit", 620000),
             suggestion("buy", 500000),
             suggestion("😢", 100000),
@@ -556,7 +556,7 @@ class SuggestTest {
     @Test fun `normal autocorrect works with manual caps modes`() {
         enableAutocorrect(confidenceAggressive)
         tapTypingSuggestions = suggestionResults(listOf(
-            suggestion("but", 700000),
+            suggestion("but", 750000),
             suggestion("bit", 620000),
             suggestion("buy", 500000),
             suggestion("😢", 100000),

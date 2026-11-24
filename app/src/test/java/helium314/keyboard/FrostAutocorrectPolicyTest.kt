@@ -35,9 +35,9 @@ class FrostAutocorrectPolicyTest {
     }
 
     @Test fun aNearTieIsLeftAlone() {
-        FrostAutocorrectPolicy.marginPercent = 8
+        FrostAutocorrectPolicy.marginPercent = 15
         assertTrue(FrostAutocorrectPolicy.clearlyAhead(1000, null))
-        assertTrue(FrostAutocorrectPolicy.clearlyAhead(1100, 1000))
+        assertTrue(FrostAutocorrectPolicy.clearlyAhead(1200, 1000))
         assertFalse(FrostAutocorrectPolicy.clearlyAhead(1050, 1000))
         assertFalse(FrostAutocorrectPolicy.clearlyAhead(1000, 1000))
         assertTrue(FrostAutocorrectPolicy.clearlyAhead(1000, 0))
