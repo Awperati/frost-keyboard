@@ -12,7 +12,7 @@ $A shell ime enable "$P/helium314.keyboard.latin.LatinIME" >/dev/null; $A shell 
 $A shell am force-stop app.frosttech.testfield; $A shell am start -n app.frosttech.testfield/.MainActivity >/dev/null
 for _ in $(seq 1 20); do $A shell dumpsys input_method 2>/dev/null | grep -q mInputShown=true && break; sleep 1; done
 $A shell run-as "$P" rm -f files/harness-result.json
-$A shell am broadcast -a app.frosttech.keyboard.HARNESS -n "$P/helium314.keyboard.latin.frost.HarnessReceiver" --ei n "$N" --ei seed "$SEED" --es levels "$LEVELS" --es margins "${FROST_MARGINS:-}" >/dev/null
+$A shell am broadcast -a app.frosttech.keyboard.HARNESS -n "$P/helium314.keyboard.latin.frost.HarnessReceiver" --ei n "$N" --ei seed "$SEED" --es levels "$LEVELS" --es margins "${FROST_MARGINS:-}" --es slip "${FROST_SLIP:-0}" >/dev/null
 for _ in $(seq 1 600); do
   out="$($A exec-out run-as "$P" cat files/harness-result.json 2>/dev/null)"
   case "$out" in "{"*) break;; esac

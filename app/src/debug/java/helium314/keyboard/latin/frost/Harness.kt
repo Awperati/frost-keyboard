@@ -40,10 +40,11 @@ class HarnessReceiver : BroadcastReceiver() {
         val n = intent.getIntExtra("n", 3000)
         val seed = intent.getIntExtra("seed", 7)
         val levels = (intent.getStringExtra("levels") ?: "0.24").split(",").mapNotNull { it.trim().toFloatOrNull() }
+        val slip = (intent.getStringExtra("slip") ?: "0").toFloatOrNull() ?: 0f // 0: every tap at a key centre; 0.35: a slipped tap lands that far from the wrong key towards the right one
         val margins = (intent.getStringExtra("margins") ?: "").split(",").mapNotNull { it.trim().toIntOrNull() } // one per level, optional
         Thread {
             try {
-                Harness(context.applicationContext, n, seed, levels, margins).run()
+                Harness(context.applicationContext, n, seed, levels, margins, slip).run()
             } catch (t: Throwable) {
                 Log.e("FrostHarness", "failed: ${t.javaClass.simpleName}: ${t.message}")
                 File(context.filesDir, "harness-result.json").writeText("{\"error\":\"${t.javaClass.simpleName}: ${t.message?.replace('"', '\'')}\"}")
@@ -53,7 +54,7 @@ class HarnessReceiver : BroadcastReceiver() {
     }
 }
 
-private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>, val margins: List<Int>) {
+private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val levels: List<Float>, val margins: List<Int>, val slip: Float) {
     val rnd = Random(seedValue.toLong())
     var auKnown: List<String> = emptyList() // words of the Australian list the engine does not know (must stay empty)
     private fun known0(w: String) = false
@@ -95,18 +96,18 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             val typoSet = makeTypos(typoWords) // same seed per level: the typos are the same set at every level
             val res = Result()
             for (t in typoSet) {
-                val r = evaluate(t.typed)
+                val r = evaluate(t.typed, null, t.slipAt, t.intended)
                 val right = r.corrected && r.result == t.gold
                 val wrong = r.corrected && r.result != t.gold
                 res.count(t.cls, right, wrong, !r.corrected, r.top3.contains(t.gold))
                 if (!right && res.misses.size < 30) res.misses.add("${t.typed}>${if (r.corrected) r.result else "(left)"} want ${t.gold} [${t.cls}]")
             }
             // the same typos again, those whose intended word has a known word before it: without and with that word as context
-            val ctxSet = typoSet.filter { prevWord.containsKey(it.gold) }
+            val ctxSet = typoSet.filter { prevWord.containsKey(it.gold) }.take(700) // a capped sample: each typo is typed twice more
             val noCtx = IntArray(3); val withCtx = IntArray(3) // right, wrong, left alone
             for (t in ctxSet) {
                 for ((arr, prev) in listOf(noCtx to null, withCtx to prevWord[t.gold]!!.first)) {
-                    val r = evaluate(t.typed, prev)
+                    val r = evaluate(t.typed, prev, t.slipAt, t.intended)
                     if (!r.corrected) arr[2]++ else if (r.result == t.gold) arr[0]++ else arr[1]++
                 }
             }
@@ -188,7 +189,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     }
 
     // ---- typos made from the keyboard's own geometry ----
-    class Typo(val typed: String, val gold: String, val cls: String)
+    class Typo(val typed: String, val gold: String, val cls: String, val slipAt: Int = -1, val intended: Char = ' ')
 
     fun makeTypos(words: List<Word>): List<Typo> {
         val r = Random(99)
@@ -199,17 +200,18 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             val i = 1 + r.nextInt(s.length - 1) // never the first letter: people rarely miss it, and iOS leans on it
             val typed: String
             val cls: String
+            var slipAt = -1
             when {
                 kind < 40 -> { // a neighbouring key instead of the right one
                     val nb = neighbours[s[i]] ?: continue
                     if (nb.isEmpty()) continue
-                    typed = s.substring(0, i) + nb[r.nextInt(nb.size)] + s.substring(i + 1); cls = "neighbour-key"
+                    typed = s.substring(0, i) + nb[r.nextInt(nb.size)] + s.substring(i + 1); cls = "neighbour-key"; slipAt = i
                 }
                 kind < 60 -> { typed = s.removeRange(i, i + 1); cls = "missing-letter" }
                 kind < 75 -> { // an extra neighbouring key
                     val nb = neighbours[s[i]] ?: continue
                     if (nb.isEmpty()) continue
-                    typed = s.substring(0, i) + nb[r.nextInt(nb.size)] + s.substring(i); cls = "extra-letter"
+                    typed = s.substring(0, i) + nb[r.nextInt(nb.size)] + s.substring(i); cls = "extra-letter"; slipAt = -1
                 }
                 kind < 90 -> { // two letters swapped
                     if (i + 1 >= s.length || s[i] == s[i + 1]) continue
@@ -221,7 +223,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
                 }
             }
             if (typed == s || typed.isEmpty() || typed in known) continue // a typo that is a real word cannot be told from the word meant
-            out.add(Typo(typed, s, cls))
+            out.add(Typo(typed, s, cls, slipAt, s[i]))
         }
         return out
     }
@@ -245,10 +247,11 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     // ---- the engine ----
     class Eval(val corrected: Boolean, val result: String, val top3: List<String>)
 
-    fun evaluate(typed: String, prev: String? = null): Eval {
+    fun evaluate(typed: String, prev: String? = null, slipAt: Int = -1, intended: Char = ' '): Eval {
         val composer = WordComposer()
         for (c in typed) {
-            val (x, y) = center[c] ?: return Eval(false, typed, emptyList())
+            var (x, y) = center[c] ?: return Eval(false, typed, emptyList())
+            if (slip > 0f && composer.size() == slipAt) { val (ix, iy) = center[intended] ?: (x to y); x = (x + (ix - x) * slip).toInt(); y = (y + (iy - y) * slip).toInt() }
             composer.applyProcessedEvent(Event.createSoftwareKeypressEvent(c.code, 0, x, y, false))
         }
         val words: SuggestedWords = suggest.getSuggestedWords(
