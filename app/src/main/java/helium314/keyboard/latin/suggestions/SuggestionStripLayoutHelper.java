@@ -186,21 +186,27 @@ final class SuggestionStripLayoutHelper {
         return bitmapDrawable;
     }
 
+    /**
+     * Frost: the word as typed is shown in curly quotes when it is not a known word (the iPhone's three-slot bar). Display only: tapping it still commits the plain word.
+     */
+    static String quoteTypedWord(final String word, final boolean isTypedWord, final boolean typedWordValid, final int inputStyle) {
+        if (word == null || word.isEmpty() || !isTypedWord || typedWordValid
+                || inputStyle == SuggestedWords.INPUT_STYLE_PREDICTION
+                || inputStyle == SuggestedWords.INPUT_STYLE_BEGINNING_OF_SENTENCE_PREDICTION
+                || word.startsWith("“")) {
+            return word;
+        }
+        return "“" + word + "”";
+    }
+
     private CharSequence getStyledSuggestedWord(final SuggestedWords suggestedWords,
             final int indexInSuggestedWords) {
         if (indexInSuggestedWords >= suggestedWords.size()) {
             return null;
         }
         String word = suggestedWords.getLabel(indexInSuggestedWords);
-        // Frost: the word as typed is shown in curly quotes when it is not a known word, like the iPhone's three-slot bar
-        if (word != null && !word.isEmpty()
-                && suggestedWords.getInfo(indexInSuggestedWords).isKindOf(SuggestedWordInfo.KIND_TYPED)
-                && !suggestedWords.mTypedWordValid
-                && suggestedWords.mInputStyle != SuggestedWords.INPUT_STYLE_PREDICTION
-                && suggestedWords.mInputStyle != SuggestedWords.INPUT_STYLE_BEGINNING_OF_SENTENCE_PREDICTION
-                && !word.startsWith("“")) {
-            word = "“" + word + "”";
-        }
+        word = quoteTypedWord(word, suggestedWords.getInfo(indexInSuggestedWords).isKindOf(SuggestedWordInfo.KIND_TYPED),
+                suggestedWords.mTypedWordValid, suggestedWords.mInputStyle);
         // TODO: don't use the index to decide whether this is the auto-correction/typed word, as
         // this is brittle
         final boolean isAutoCorrection = suggestedWords.mWillAutoCorrect

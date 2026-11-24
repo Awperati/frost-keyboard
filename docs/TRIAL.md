@@ -34,3 +34,15 @@ Swipe typing: the keyboard has a basic swipe setting from the original project, 
 
 ## For whoever builds the file
 `bash frost/scripts/trial-apk.sh` builds it and writes `dist/FrostKeyboard-trial-<commit>.apk` with its size and SHA-256. Run it only on a green commit. The owner installs it himself; nothing is sent to the phone from here.
+
+## Which test guards each item (for the builders)
+| # | Test |
+|---|------|
+| 1, 2, 3 | `FrostLayoutTest`: `lettersHaveExactlyTheIphonePopups`, `numbersPageHasTheIphoneRowsAndPopups`, `everyMapEntryIsCleanText` |
+| 4 | device harness must-correct list (28 cases, `frost/scripts/autocorrect.sh`); the engine cannot load on the JVM |
+| 5 | `InputLogicTest`: `revert autocorrect on delete`, `undoing an autocorrect teaches the typed word`; device: `frost/scripts/veto-check.sh` |
+| 6 | `FrostBarTest` (quotes), device screenshot `docs/shots/veto-m15-typed.png` |
+| 7 | `AuWordsTest` (list format and owner words), device harness (0 clean words changed) |
+| 8 | `InputLogicTest`: double-space tests, auto-caps tests |
+| 9 | `FrostShiftTest` |
+| 10 | `InputLogicTest`: space-bar swipe moves the cursor; device: `frost/scripts/m5-check.sh` |
