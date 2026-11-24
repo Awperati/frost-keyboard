@@ -53,13 +53,13 @@ class LocaleKeyboardInfos(dataStream: InputStream?, locale: Locale) {
         // set default quote popupKeys if necessary
         // should this also be done with punctuation popupKeys?
         // todo: those defaults should not be in here
-        if ("\'" !in popupKeys)
+        if ("\'" !in popupKeys && "\'" !in priorityPopupKeys)
             popupKeys["\'"] = mutableListOf("!fixedColumnOrder!5", "‚", "‘", "’", "‹", "›")
-        if ("\"" !in popupKeys)
+        if ("\"" !in popupKeys && "\"" !in priorityPopupKeys)
             popupKeys["\""] = mutableListOf("!fixedColumnOrder!5", "„", "“", "”", "«", "»")
-        if ("!" !in popupKeys)
+        if ("!" !in popupKeys && "!" !in priorityPopupKeys)
             popupKeys["!"] = mutableListOf("¡")
-        if (labelQuestion !in popupKeys)
+        if (labelQuestion !in popupKeys && labelQuestion !in priorityPopupKeys)
             popupKeys[labelQuestion] = if (labelQuestion == "?") mutableListOf("¿") else mutableListOf("?", "¿")
         if ("punctuation" !in popupKeys)
             popupKeys["punctuation"] = mutableListOf("${Key.POPUP_KEYS_AUTO_COLUMN_ORDER}8", "\\,", "?", "!", "#", ")", "(", "/", ";", "'", "@", ":", "-", "\"", "+", "\\%", "&")
