@@ -198,7 +198,10 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         return out
     }
 
-    fun hardWords() = listOf(
+    /** The Australian word list that ships with the app: every word on it is typed as a clean word and must not be changed. */
+    fun auWords(): List<String> = ctx.assets.open("frost/au-words.txt").bufferedReader().readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+
+    fun hardWords() = auWords() + listOf(
         // slang and short forms people really type, and words a small dictionary may not hold
         "gonna", "wanna", "gotta", "lol", "omg", "ok", "okay", "yeah", "nope", "yep", "thx", "pls", "bday", "txt",
         // Australian

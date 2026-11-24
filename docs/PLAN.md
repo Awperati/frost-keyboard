@@ -159,6 +159,10 @@ Targets (set before measuring, then tightened by M2's baseline): FCR at or under
 
 Two levels of test: a fast JVM harness that calls the engine and the policy directly (the whole 10,000-word run in under two minutes, in every gate), and a small end-to-end subset typed through the real keyboard on the emulator to prove the wiring.
 
+### 5.3 Australian words (owner is Australian; base dictionary is en-GB)
+
+The stock baseline (docs/BASELINE.md, M2) changed clean words like smoko, ute, esky, tradie, bogan, bottlo and thx. The fix is a shipped list, `app/src/main/assets/frost/au-words.txt` (about 100 words: Australian slang, shop and place names, text-speak, brands). Status: M3 has the list and a format test (`AuWordsTest`); the autocorrect harness already types every word on it as a clean word. M4 loads the list as known words (never corrected, used for ranking and suggestions) and the harness must then report 0 changes on it. Words the owner uses that are missing are added to the list, never to code.
+
 ## 6. The long-press map (every key)
 
 Hold a key; a popup shows the options in order; slide to one and release to insert it; release without sliding inserts the key itself. The hold delay is a setting, default 400 ms (to be tuned to feel the same as the owner's iPhone).
