@@ -1,0 +1,14 @@
+emulator-5560
+start: text=""
+1 lone i + space (want 'I '): text="I "
+2 typed: text="Qetyipasdf"
+2 after holding backspace 2.5 s (want shorter by several letters, ideally empty): text=""
+3 hold space + drag left, then 'p' (want p NOT at the end): text="PQetyi"
+M5-DONE
+dictionary words: 156121  typo words per level: 253  clean words: 462
+Australian words the engine does not know: 0 
+margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%
+15          0.65        0.066      82.21     6.32         11.46        91.3     0
+must-correct cases (contractions, capital I, common misspellings): 28/28 misses: 
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+ALL-DONE

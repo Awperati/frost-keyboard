@@ -115,3 +115,13 @@ Typed "teh" in the multi-line test field, then space, backspace, space (field te
 The margin-0 row is the veto at work, not a margin effect: "teh" was learned as a known word by the margin-15 run just before, so it stayed alone. That also explains the earlier "Teh " after space (a first attempt had already undone it once). The quoted bar showed `"Teh"` / **The** / `Tech` in both runs.
 
 Context harness: still 0 typos. The English dictionary here has no word-pair data, and next-word prediction for the 400 commonest words returned nothing. So the engine has no pair knowledge except what the user types; the no-context numbers are what real typing gets until the keyboard has learned the user's own phrases. Context cannot be measured with this dictionary.
+
+## M5 on-device checks (24 Nov, Pixel 8 emulator, `frost/scripts/m5-check.sh` + harness n=300 at margin 15)
+
+| check | result |
+|---|---|
+| a lone "i" then space | `I ` (pass) |
+| ten letters typed, backspace held 2.5 s | field empty (key repeat works, pass) |
+| hold space and drag left, then type a letter | the letter landed at the start: `PQetyi` (cursor drag works, pass) |
+| must-correct list (dont, cant, wont, didnt, doesnt, isnt, wasnt, couldnt, wouldnt, shouldnt, arent, hasnt, havent, im, ive, ill, youre, theyre, thats, whats, lets, i, teh, recieve, definately, seperate, occured, tommorow) | 28/28 corrected to the exact intended form |
+| clean words changed | 0 of 462 (Australian list included) |
