@@ -125,3 +125,16 @@ Context harness: still 0 typos. The English dictionary here has no word-pair dat
 | hold space and drag left, then type a letter | the letter landed at the start: `PQetyi` (cursor drag works, pass) |
 | must-correct list (dont, cant, wont, didnt, doesnt, isnt, wasnt, couldnt, wouldnt, shouldnt, arent, hasnt, havent, im, ive, ill, youre, theyre, thats, whats, lets, i, teh, recieve, definately, seperate, occured, tommorow) | 28/28 corrected to the exact intended form |
 | clean words changed | 0 of 462 (Australian list included) |
+
+## M4f: the ambiguity margin sweep (full set: 1290 typos, 1662 clean words, slipped taps, margin 15, 24 Nov)
+
+A typo is *ambiguous* when another real word, besides the intended one, is one slip away (390 of the 1290). Nothing can know which was meant, so these are where nearly all wrong corrections come from.
+
+| ambiguous margin % | right (all) | WRONG (all) | left alone | right word in bar | clean changed | unambiguous: right / wrong | ambiguous: right / wrong / left |
+|---|---|---|---|---|---|---|---|
+| 15 (current default) | 85.74 | 4.50 | 9.77 | 94.2 | 0 | 96.7 / 0.3 | 60.5 / 14.1 / 25.4 |
+| 30 | 82.95 | 2.87 | 14.19 | 95.4 | 0 | 95.4 / 0.2 | 54.1 / 9.0 / 36.9 |
+| 50 | 78.53 | 2.09 | 19.38 | 95.6 | 0 | 93.1 / 0.2 | 44.9 / 6.4 / 48.7 |
+| 80 | 73.41 | 1.32 | 25.27 | 96.3 | 0 | 89.2 / 0.1 | 36.9 / 4.1 / 59.0 |
+
+Must-correct list 28/28 at every setting (same run). Unambiguous typos are already at 96.7% right and 0.3% wrong. On the whole set the two targets (right >= 85%, wrong < 3%) cannot both be met: 30 gives wrong 2.87% but right 82.95%.

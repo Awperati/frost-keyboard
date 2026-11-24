@@ -1,0 +1,17 @@
+emulator-5560
+dictionary words: 156121  typo words per level: 1290  clean words: 1662
+Australian words the engine does not know: 0 
+margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%
+15          0.65        0.066      85.74     4.5          9.77         94.19    0
+15          0.65        0.066      82.95     2.87         14.19        95.35    0
+15          0.65        0.066      78.53     2.09         19.38        95.58    0
+15          0.65        0.066      73.41     1.32         25.27        96.28    0
+must-correct cases (contractions, capital I, common misspellings): 28/28 misses: 
+margin 15 amb-margin 15 | ambiguous typos 390 right 60.5% wrong 14.1% left 25.4% | unambiguous 900 right 96.7% wrong 0.3% left 3.0%
+margin 15 amb-margin 30 | ambiguous typos 390 right 54.1% wrong 9.0% left 36.9% | unambiguous 900 right 95.4% wrong 0.2% left 4.3%
+margin 15 amb-margin 50 | ambiguous typos 390 right 44.9% wrong 6.4% left 48.7% | unambiguous 900 right 93.1% wrong 0.2% left 6.7%
+margin 15 amb-margin 80 | ambiguous typos 390 right 36.9% wrong 4.1% left 59.0% | unambiguous 900 right 89.2% wrong 0.1% left 10.7%
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
+with a previous word, margin 15 : typos 0 | no context right/wrong/left 0 0 0 | with context 0 0 0
