@@ -65,6 +65,8 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     val neighbours = HashMap<Char, List<Char>>()
 
     class Word(val text: String, val prob: Int)
+    /** For a word: the most likely word before it according to the dictionary's own word pairs (so a typo can be typed with real context). */
+    val prevWord = HashMap<String, Pair<String, Int>>()
 
     fun run() {
         var kb: Keyboard? = null
@@ -86,6 +88,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         val hard = hardWords()
         val out = StringBuilder("{\n")
         out.append("\"auWordsUnknownToEngine\":[${auKnown.joinToString(",") { "\"$it\"" }}],\"seed\":$seedValue,\"n\":$n,\"dictionaryWords\":${words.size},\"levels\":[\n")
+        val ctxJson = ArrayList<String>()
         levels.forEachIndexed { li, confidence ->
             FrostAutocorrectPolicy.marginPercent = margins.getOrNull(li) ?: FrostAutocorrectPolicy.marginPercent
             val threshold = setConfidence(confidence)
@@ -98,6 +101,16 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
                 res.count(t.cls, right, wrong, !r.corrected, r.top3.contains(t.gold))
                 if (!right && res.misses.size < 30) res.misses.add("${t.typed}>${if (r.corrected) r.result else "(left)"} want ${t.gold} [${t.cls}]")
             }
+            // the same typos again, those whose intended word has a known word before it: without and with that word as context
+            val ctxSet = typoSet.filter { prevWord.containsKey(it.gold) }
+            val noCtx = IntArray(3); val withCtx = IntArray(3) // right, wrong, left alone
+            for (t in ctxSet) {
+                for ((arr, prev) in listOf(noCtx to null, withCtx to prevWord[t.gold]!!.first)) {
+                    val r = evaluate(t.typed, prev)
+                    if (!r.corrected) arr[2]++ else if (r.result == t.gold) arr[0]++ else arr[1]++
+                }
+            }
+            ctxJson.add("{\"typos\":${ctxSet.size},\"noContext\":{\"right\":${noCtx[0]},\"wrong\":${noCtx[1]},\"left\":${noCtx[2]}},\"withContext\":{\"right\":${withCtx[0]},\"wrong\":${withCtx[1]},\"left\":${withCtx[2]}}}")
             val clean = typoWords.map { it.text } + hard
             var changed = 0
             val falseSamples = ArrayList<String>()
@@ -112,7 +125,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
             if (li < levels.size - 1) out.append(",")
             out.append("\n")
         }
-        out.append("],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}]}\n")
+        out.append("],\"contextPerLevel\":[${ctxJson.joinToString(",")}],\"marginPercentPerLevel\":[${levels.indices.joinToString(",") { (margins.getOrNull(it) ?: FrostAutocorrectPolicy.marginPercent).toString() }}]}\n")
         File(ctx.filesDir, "harness-result.json").writeText(out.toString())
         Log.e("FrostHarness", "done: ${levels.size} levels, $n typo words")
     }
@@ -144,8 +157,14 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         do {
             val r = dict.getNextWordProperty(token)
             val wp = r.mWordProperty ?: break
-            if (!wp.mIsNotAWord && !wp.mIsPossiblyOffensive && !wp.mIsBeginningOfSentence && wp.mWord.isNotEmpty())
+            if (!wp.mIsNotAWord && !wp.mIsPossiblyOffensive && !wp.mIsBeginningOfSentence && wp.mWord.isNotEmpty()) {
                 words.add(Word(wp.mWord, wp.mProbabilityInfo.mProbability))
+                if (wp.mWord.all { it in 'a'..'z' }) for (ng in wp.mNgrams) {
+                    val target = ng.mTargetWord.mWord
+                    val prob = ng.mTargetWord.mProbabilityInfo.mProbability
+                    if (target.all { it in 'a'..'z' } && prob > (prevWord[target]?.second ?: -1)) prevWord[target] = wp.mWord to prob
+                }
+            }
             token = r.mNextToken
         } while (token != 0)
         dict.close()
@@ -226,14 +245,14 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
     // ---- the engine ----
     class Eval(val corrected: Boolean, val result: String, val top3: List<String>)
 
-    fun evaluate(typed: String): Eval {
+    fun evaluate(typed: String, prev: String? = null): Eval {
         val composer = WordComposer()
         for (c in typed) {
             val (x, y) = center[c] ?: return Eval(false, typed, emptyList())
             composer.applyProcessedEvent(Event.createSoftwareKeypressEvent(c.code, 0, x, y, false))
         }
         val words: SuggestedWords = suggest.getSuggestedWords(
-            composer, NgramContext.getEmptyPrevWordsContext(0), keyboard,
+            composer, if (prev == null) NgramContext.getEmptyPrevWordsContext(0) else NgramContext(NgramContext.WordInfo(prev)), keyboard,
             Settings.getValues().mSettingsValuesForSuggestion, true, SuggestedWords.INPUT_STYLE_TYPING, 0
         )
         val list = (0 until words.size()).map { words.getWord(it) }

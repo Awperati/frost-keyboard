@@ -27,4 +27,5 @@ console.log("dictionary words:",j.dictionaryWords," typo words per level:",j.lev
 console.log("Australian words the engine does not know:",(j.auWordsUnknownToEngine||[]).length,(j.auWordsUnknownToEngine||[]).join(" "));
 const m=j.marginPercentPerLevel||[];console.log("margin%     confidence  threshold  correct%  miscorrect%  left-alone%  in-bar%  false-correction%");
 j.levels.forEach((l,i)=>console.log(String(m[i]).padEnd(11),String(l.confidence).padEnd(11),String(l.threshold.toFixed(3)).padEnd(10),String(l.correctionRatePct).padEnd(9),String(l.miscorrectionRatePct).padEnd(12),String(l.leftAlonePct).padEnd(12),String(l.barHitPct).padEnd(8),l.falseCorrectionRatePct));
+const c=j.contextPerLevel||[];c.forEach((x,i)=>console.log("with a previous word, margin",m[i],": typos",x.typos,"| no context right/wrong/left",x.noContext.right,x.noContext.wrong,x.noContext.left,"| with context",x.withContext.right,x.withContext.wrong,x.withContext.left));
 });'

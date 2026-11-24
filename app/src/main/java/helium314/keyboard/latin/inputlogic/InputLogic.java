@@ -1969,6 +1969,13 @@ public final class InputLogic {
         mConnection.deleteTextBeforeCursor(deleteLength);
         if (!TextUtils.isEmpty(committedWord)) {
             unlearnWord(committedWordString, inputTransaction.getSettingsValues(), DictionaryFacilitator.UnlearnEvent.REVERT);
+            // Frost: undoing a correction is a veto. The word as typed becomes a known word, so it is not corrected again (honours incognito and no-learning fields).
+            final String typedString = originallyTypedWord.toString();
+            if (!typedString.equalsIgnoreCase(committedWordString)) {
+                final SettingsValues sv = inputTransaction.getSettingsValues();
+                performAdditionToUserHistoryDictionary(sv, typedString,
+                        mConnection.getNgramContextFromNthPreviousWord(sv.mSpacingAndPunctuations, 2));
+            }
         }
         final String stringToCommit = originallyTypedWord +
                 (usePhantomSpace ? "" : separatorString);
