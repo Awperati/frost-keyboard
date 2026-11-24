@@ -14,7 +14,7 @@ object FrostAutocorrectPolicy {
     @Volatile var marginPercent = 15
 
     /** Margin when the best rival is itself one slip away from what was typed (two real words could be meant): a guess there is wrong more often, so it needs a bigger lead. */
-    @Volatile var ambiguousMarginPercent = 15
+    @Volatile var ambiguousMarginPercent = 30
 
     /** Words this long or longer may be two edits away. */
     private const val LONG_WORD = 7

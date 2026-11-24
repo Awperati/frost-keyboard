@@ -36,12 +36,13 @@ class FrostAutocorrectPolicyTest {
 
     @Test fun aRivalThatIsAlsoOneSlipAwayNeedsABiggerLead() {
         FrostAutocorrectPolicy.marginPercent = 15
+        val before = FrostAutocorrectPolicy.ambiguousMarginPercent
         FrostAutocorrectPolicy.ambiguousMarginPercent = 50
         try {
             assertTrue(FrostAutocorrectPolicy.clearlyAhead(1200, 1000, false)) // 20% is enough when the rival is a far-off word
             assertFalse(FrostAutocorrectPolicy.clearlyAhead(1200, 1000, true)) // but not when two real words could be meant
             assertTrue(FrostAutocorrectPolicy.clearlyAhead(1600, 1000, true))
-        } finally { FrostAutocorrectPolicy.ambiguousMarginPercent = 15 }
+        } finally { FrostAutocorrectPolicy.ambiguousMarginPercent = before }
     }
 
     @Test fun aNearTieIsLeftAlone() {
