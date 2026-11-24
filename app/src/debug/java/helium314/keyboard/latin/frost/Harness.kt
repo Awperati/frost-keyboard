@@ -238,6 +238,7 @@ private class Harness(val ctx: Context, val n: Int, val seedValue: Int, val leve
         val expected = 0.5f - 0.5f * confidence.toDouble().pow(0.33).toFloat()
         val got = Settings.getValues().mAutoCorrectionThreshold
         check(Math.abs(got - expected) < 0.001f) { "settings did not take confidence $confidence (threshold $got, expected $expected): auto-correction may be off in this field" }
+        suggest.setAutoCorrectionThreshold(got) // the harness owns its Suggest: LatinIME only feeds its own
         return got
     }
 
