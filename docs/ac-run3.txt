@@ -1,1 +1,0 @@
-Only 0 GB RAM free: need 4. Not starting the emulator.
