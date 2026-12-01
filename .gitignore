@@ -18,6 +18,12 @@ tools/*.txt
 
 # Frost Keyboard: our own scripts are tracked
 !/frost/scripts/*.sh
+!/scripts/*.sh
 
 # trial APK copies (frost/scripts/trial-apk.sh)
 /dist/
+
+# signing material never goes into git
+*.jks
+*.keystore
+signing.properties

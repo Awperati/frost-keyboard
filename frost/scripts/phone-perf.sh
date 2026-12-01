@@ -30,7 +30,7 @@ PREV_IME="$($A shell settings get secure default_input_method | tr -d '\r')"
 restore() { [ -n "$PREV_IME" ] && [ "$PREV_IME" != "null" ] && $A shell ime set "$PREV_IME" >/dev/null 2>&1; echo "keyboard put back to: $PREV_IME"; }
 trap restore EXIT
 
-APK="$D/app/build/outputs/apk/debug/FrostKeyboard_4.2-debug.apk"
+APK="$D/app/build/outputs/apk/debug/FrostKeyboard_4.2.1-debug.apk"
 TF="$(find "$D/testfield/build/outputs/apk/debug" -name '*.apk' | head -1)"
 [ -f "$APK" ] && [ -n "$TF" ] || { echo "Build first: bash frost/scripts/build.sh assembleDebug :testfield:assembleDebug"; exit 1; }
 $A install -r "$(cygpath -w "$APK")" >/dev/null && $A install -r "$(cygpath -w "$TF")" >/dev/null || { echo "install failed"; exit 1; }

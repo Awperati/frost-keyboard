@@ -11,7 +11,7 @@ export MSYS_NO_PATHCONV=1
 MARGINS=("$@"); [ ${#MARGINS[@]} -gt 0 ] || MARGINS=(15 0)
 tap() { $A shell input tap "$1" "$2"; sleep 0.5; }
 text() { $A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; $A exec-out cat /sdcard/u.xml | grep -o 'text="[^"]*" resource-id="android:id/edit"' | head -1 | sed 's/ resource-id.*//'; }
-$A install -r "$(cygpath -w "$D/app/build/outputs/apk/debug/FrostKeyboard_4.2-debug.apk")" >/dev/null || { echo "install failed"; exit 1; }
+$A install -r "$(cygpath -w "$D/app/build/outputs/apk/debug/FrostKeyboard_4.2.1-debug.apk")" >/dev/null || { echo "install failed"; exit 1; }
 TF="$(find "$D/testfield/build/outputs/apk/debug" -name '*.apk' | head -1)"
 [ -n "$TF" ] && $A install -r "$(cygpath -w "$TF")" >/dev/null
 for m in "${MARGINS[@]}"; do

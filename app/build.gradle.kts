@@ -1,9 +1,32 @@
 import com.android.build.api.variant.ApplicationVariant
+import java.util.Properties
 
 plugins {
     id("com.android.application")
     kotlin("plugin.serialization") version "2.4.0"
     kotlin("plugin.compose") version "2.4.0"
+}
+
+val releaseSigningFile = File(System.getProperty("user.home"), ".config/frost-keyboard/signing.properties")
+val releaseSigning = Properties().apply {
+    if (releaseSigningFile.isFile) releaseSigningFile.inputStream().use { load(it) }
+}
+// storeFile may be absolute, start with ~/, or be relative to the properties file's folder
+val releaseStoreFile: File? = releaseSigning.getProperty("storeFile")?.let {
+    val path = if (it.startsWith("~/")) System.getProperty("user.home") + it.substring(1) else it
+    releaseSigningFile.parentFile.resolve(path)
+}
+// null when release signing can be used. Never contains a property value.
+val releaseSigningProblem: String? = if (!releaseSigningFile.isFile) {
+    "signing.properties missing: expected $releaseSigningFile"
+} else {
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { releaseSigning.getProperty(it).isNullOrEmpty() }
+    when {
+        missing.isNotEmpty() -> "signing.properties incomplete: $releaseSigningFile lacks ${missing.joinToString()}"
+        releaseStoreFile?.isFile != true -> "signing.properties: the storeFile it names does not exist"
+        else -> null
+    }
 }
 
 android {
@@ -13,8 +36,8 @@ android {
         applicationId = "app.frosttech.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
-        versionName = "4.2"
+        versionCode = 4202
+        versionName = "4.2.1"
         ndk {
             abiFilters.clear()
             // per build type below: release = arm64-v8a (the Pixel 8), debug = arm64-v8a + x86_64 (the test emulator)
@@ -22,8 +45,22 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // Release signing comes from a file OUTSIDE the repository (keys: storeFile, storePassword, keyAlias, keyPassword).
+    // If it is missing or incomplete there is no release signing config, and the check at the end of this file stops the build.
+    signingConfigs {
+        if (releaseSigningProblem == null) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release") // never the debug key
             isMinifyEnabled = true
             isShrinkResources = true
             ndk { abiFilters.add("arm64-v8a") } // the phone only
@@ -68,7 +105,8 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "FrostKeyboard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = if (variant.buildType == "release") "FrostKeyboard-${defaultConfig.versionName}.apk"
+                        else "FrostKeyboard_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
@@ -150,4 +188,14 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("androidx.test:runner:1.7.0")
     testImplementation("androidx.test:core:1.7.0")
+}
+
+// Stop before any work when a release APK or bundle is asked for without a usable release key (it would otherwise come out unsigned).
+// Debug builds and unit tests are not affected.
+val releasePackageTasks = setOf("${project.path}:packageRelease", "${project.path}:packageReleaseBundle")
+val releaseSigningError = releaseSigningProblem
+gradle.taskGraph.whenReady {
+    if (releaseSigningError != null && allTasks.any { it.path in releasePackageTasks }) {
+        throw GradleException("Release build refused, $releaseSigningError. The debug key is never used for a release.")
+    }
 }

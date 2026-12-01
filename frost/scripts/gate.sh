@@ -5,7 +5,7 @@ set -u
 SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"
 AAPT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)aapt2"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-REL="${1:-$ROOT/app/build/outputs/apk/release/FrostKeyboard_4.2-release.apk}"
+REL="${1:-$ROOT/app/build/outputs/apk/release/FrostKeyboard-4.2.1.apk}"
 MAX_MB=12
 ALLOWED_PERMS="android.permission.VIBRATE"
 fail=0
