@@ -790,8 +790,47 @@ class InputLogicTest {
         assertEquals("/48", InputLogic.getInlineEmojiSearchString("2606:127.0.0.1::/48")) // do we want this?
     }
 
-    @Test fun moveCursorHorizontally() {
-        chainInput("hello")
+    @Test fun enterTapSendsHiddenEditorActionInMultilineField() {
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        ShadowInputMethodService.currentImeOptions =
+            EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        setText("hello")
+        enterKeyPress()
+        assertEquals(EditorInfo.IME_ACTION_SEND, ShadowInputMethodService.lastPerformedEditorAction)
+        assertEquals("hello", text) // no newline was inserted
+    }
+
+    @Test fun enterTapInsertsNewlineWhenAppHasNoRealAction() {
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        ShadowInputMethodService.currentImeOptions = EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        setText("hello")
+        enterKeyPress()
+        assertEquals(-1, ShadowInputMethodService.lastPerformedEditorAction)
+        assertEquals("hello\n", text)
+    }
+
+    @Test fun enterTapInsertsNewlineWhenSettingDisabled() {
+        latinIME.prefs().edit { putBoolean(Settings.PREF_ENTER_TAP_SENDS, false) }
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        ShadowInputMethodService.currentImeOptions =
+            EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        setText("hello")
+        enterKeyPress()
+        assertEquals(-1, ShadowInputMethodService.lastPerformedEditorAction)
+        assertEquals("hello\n", text)
+    }
+
+    @Test fun shiftEnterAlwaysInsertsNewline() {
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        ShadowInputMethodService.currentImeOptions =
+            EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        setText("hello")
+        functionalKeyPress(KeyCode.SHIFT_ENTER) // what a long-press on Enter sends
+        assertEquals(-1, ShadowInputMethodService.lastPerformedEditorAction)
+        assertEquals("hello\n", text)
+    }
+
+    @Test fun moveCursorHorizontally() {        chainInput("hello")
         assertEquals(5, cursor)
         latinIME.mKeyboardActionListener.onHorizontalSpaceSwipe(-2)
         assertEquals(3, cursor)
@@ -857,6 +896,12 @@ class InputLogicTest {
     private fun functionalKeyPress(keyCode: Int) {
         require(keyCode < 0) { "not a functional key code: $keyCode" }
         latinIME.onEvent(Event.createSoftwareKeypressEvent(Event.NOT_A_CODE_POINT, keyCode, 0, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false))
+        handleMessages()
+        checkConnectionConsistency()
+    }
+
+    private fun enterKeyPress() {
+        latinIME.onEvent(Event.createSoftwareKeypressEvent(Constants.CODE_ENTER, 0, 0, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false))
         handleMessages()
         checkConnectionConsistency()
     }
@@ -935,6 +980,7 @@ class InputLogicTest {
         // restarting is false, so this is seen as a new text field
         val ei = EditorInfo()
         ei.inputType = currentInputType
+        ei.imeOptions = ShadowInputMethodService.currentImeOptions
         latinIME.mHandler.onStartInput(ei, false)
         latinIME.mHandler.onStartInputView(ei, false)
         handleMessages() // this is important so the composing span is set correctly

@@ -1183,6 +1183,7 @@ public class Key implements Comparable<Key> {
 
             // action flags don't need to be specified, they can be deduced from the key
             if (mCode == Constants.CODE_SPACE
+                    || mCode == Constants.CODE_ENTER
                     || mCode == KeyCode.LANGUAGE_SWITCH
                     || (mCode == KeyCode.SYMBOL_ALPHA && !params.mId.getElement().isAlphabet())
             )

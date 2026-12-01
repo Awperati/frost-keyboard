@@ -133,6 +133,8 @@ class ShadowInputMethodService {
         var composingStart = -1
         var composingEnd = -1
         var currentInputType = InputType.TYPE_CLASS_TEXT
+        var currentImeOptions = 0
+        var lastPerformedEditorAction = -1
 
         // convenience for access
         val textBeforeCursor get() = text.substring(0, selectionStart)
@@ -152,12 +154,15 @@ class ShadowInputMethodService {
             composingStart = -1
             composingEnd = -1
             currentInputType = InputType.TYPE_CLASS_TEXT
+            currentImeOptions = 0
+            lastPerformedEditorAction = -1
         }
     }
 
     @Implementation
     fun getCurrentInputEditorInfo() = EditorInfo().apply {
         inputType = currentInputType
+        imeOptions = currentImeOptions
         // anything else?
     }
     @Implementation
@@ -320,7 +325,10 @@ class ShadowInputMethodService {
         override fun getCursorCapsMode(p0: Int): Int = TODO("Not yet implemented")
         override fun deleteSurroundingTextInCodePoints(p0: Int, p1: Int): Boolean = TODO("Not yet implemented")
         override fun commitCompletion(p0: CompletionInfo?): Boolean = TODO("Not yet implemented")
-        override fun performEditorAction(p0: Int): Boolean = true // the fuzz test presses Enter in single-line fields: the editor action does nothing to the text
+        override fun performEditorAction(p0: Int): Boolean {
+            lastPerformedEditorAction = p0 // the fuzz test presses Enter in single-line fields: the editor action does nothing to the text
+            return true
+        }
         override fun performContextMenuAction(p0: Int): Boolean = TODO("Not yet implemented")
         override fun clearMetaKeyStates(p0: Int): Boolean = TODO("Not yet implemented")
         override fun reportFullscreenMode(p0: Boolean): Boolean = TODO("Not yet implemented")

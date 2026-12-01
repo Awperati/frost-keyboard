@@ -9,6 +9,8 @@ package helium314.keyboard.latin.utils;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import helium314.keyboard.compat.AppWorkarounds;
+import helium314.keyboard.latin.settings.Settings;
+import helium314.keyboard.latin.settings.SettingsValues;
 
 public final class InputTypeUtils implements InputType {
     private static final int WEB_TEXT_PASSWORD_INPUT_TYPE = TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_WEB_PASSWORD;
@@ -70,8 +72,24 @@ public final class InputTypeUtils implements InputType {
     }
 
     public static int getImeOptionsActionIdFromEditorInfo(final EditorInfo editorInfo) {
+        final SettingsValues settingsValues = Settings.getValues();
+        // Before settings are loaded, keep the historical behavior (tap Enter sends when an
+        // action exists), as the setting defaults to on.
+        final boolean sendOnEnterTap = settingsValues == null || settingsValues.mEnterTapSends;
+        return getImeOptionsActionIdFromEditorInfo(editorInfo, sendOnEnterTap);
+    }
+
+    public static int getImeOptionsActionIdFromEditorInfo(final EditorInfo editorInfo, final boolean sendOnEnterTap) {
         final int imeOptions = AppWorkarounds.INSTANCE.adjustImeOptions(editorInfo.imeOptions, editorInfo.packageName);
         if ((imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) {
+            // Many chat apps mark their text field as multi-line with IME_FLAG_NO_ENTER_ACTION
+            // even though they do set a real editor action (Send/Go/Search/Done/...). In that
+            // case tapping Enter can still perform that action (the "Enter sends" behavior).
+            // If the app set no real action, or the behavior is off, Enter inserts a newline.
+            final int actionId = imeOptions & EditorInfo.IME_MASK_ACTION;
+            if (sendOnEnterTap && isRealEditorAction(actionId)) {
+                return actionId;
+            }
             return EditorInfo.IME_ACTION_NONE;
         } else if (editorInfo.actionLabel != null) {
             return IME_ACTION_CUSTOM_LABEL;
@@ -79,5 +97,15 @@ public final class InputTypeUtils implements InputType {
             // Note: this is different from editorInfo.actionId, hence "ImeOptionsActionId"
             return imeOptions & EditorInfo.IME_MASK_ACTION;
         }
+    }
+
+    /** Actions that a keyboard can actually perform on tap. IME_ACTION_NONE and
+     *  IME_ACTION_UNSPECIFIED mean the app did not ask for any specific action. */
+    public static boolean isRealEditorAction(final int actionId) {
+        return switch (actionId) {
+            case EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND,
+                 EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_PREVIOUS -> true;
+            default -> false;
+        };
     }
 }

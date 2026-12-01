@@ -1162,6 +1162,16 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
         final int code = key.getCode();
         sListener.onLongPressKey(code);
+        if (code == Constants.CODE_ENTER && Settings.getValues().mEnterTapSends) {
+            // Tap Enter may perform the field's editor action (send/go/search/done), but a
+            // long-press must always insert a newline. SHIFT_ENTER is the "always a newline"
+            // variant, so reuse it here.
+            cancelKeyTracking();
+            sListener.onPressKey(KeyCode.SHIFT_ENTER, 0, 1, HapticEvent.NO_HAPTICS);
+            sListener.onCodeInput(KeyCode.SHIFT_ENTER, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+            sListener.onReleaseKey(KeyCode.SHIFT_ENTER, false);
+            return;
+        }
         if (key.hasNoPanelAutoPopupKey()) {
             cancelKeyTracking();
             final int popupKeyCode = key.getPopupKeys()[0].mCode;
