@@ -27,12 +27,23 @@ class InputTypeUtilsTest {
         assertEquals(EditorInfo.IME_ACTION_NONE, InputTypeUtils.getImeOptionsActionIdFromEditorInfo(ei, false))
     }
 
-    @Test fun tapSendsGoSearchDoneAndNext() {
+    @Test fun tapSendsGoSearchAndSend() {
         for (action in listOf(
-            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_NEXT
+            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND
         )) {
             val ei = editorInfo(multiline, action or EditorInfo.IME_FLAG_NO_ENTER_ACTION)
             assertEquals(action, InputTypeUtils.getImeOptionsActionIdFromEditorInfo(ei, true))
+        }
+    }
+
+    @Test fun tapInsertsNewlineForTextViewAddedDoneOrNext() {
+        // A plain multi-line EditText gets DONE (last field) or NEXT (non-last) plus
+        // NO_ENTER_ACTION from Android's TextView, so these must still produce a newline.
+        for (action in listOf(
+            EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_PREVIOUS
+        )) {
+            val ei = editorInfo(multiline, action or EditorInfo.IME_FLAG_NO_ENTER_ACTION)
+            assertEquals(EditorInfo.IME_ACTION_NONE, InputTypeUtils.getImeOptionsActionIdFromEditorInfo(ei, true))
         }
     }
 
@@ -58,9 +69,9 @@ class InputTypeUtilsTest {
         assertTrue(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_SEND))
         assertTrue(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_GO))
         assertTrue(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_SEARCH))
-        assertTrue(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_DONE))
-        assertTrue(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_NEXT))
-        assertTrue(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_PREVIOUS))
+        assertFalse(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_DONE))
+        assertFalse(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_NEXT))
+        assertFalse(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_PREVIOUS))
         assertFalse(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_NONE))
         assertFalse(InputTypeUtils.isRealEditorAction(EditorInfo.IME_ACTION_UNSPECIFIED))
     }

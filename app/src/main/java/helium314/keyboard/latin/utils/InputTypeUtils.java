@@ -83,9 +83,11 @@ public final class InputTypeUtils implements InputType {
         final int imeOptions = AppWorkarounds.INSTANCE.adjustImeOptions(editorInfo.imeOptions, editorInfo.packageName);
         if ((imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) {
             // Many chat apps mark their text field as multi-line with IME_FLAG_NO_ENTER_ACTION
-            // even though they do set a real editor action (Send/Go/Search/Done/...). In that
+            // even though they do set a real send-like editor action (Send/Go/Search). In that
             // case tapping Enter can still perform that action (the "Enter sends" behavior).
-            // If the app set no real action, or the behavior is off, Enter inserts a newline.
+            // Android's TextView automatically adds DONE or NEXT (plus this flag) to every plain
+            // multi-line EditText, so those are not evidence that the app wants Enter to act.
+            // If the app set no such action, or the behavior is off, Enter inserts a newline.
             final int actionId = imeOptions & EditorInfo.IME_MASK_ACTION;
             if (sendOnEnterTap && isRealEditorAction(actionId)) {
                 return actionId;
@@ -99,12 +101,12 @@ public final class InputTypeUtils implements InputType {
         }
     }
 
-    /** Actions that a keyboard can actually perform on tap. IME_ACTION_NONE and
-     *  IME_ACTION_UNSPECIFIED mean the app did not ask for any specific action. */
+    /** Actions an app deliberately sets on a field that also has IME_FLAG_NO_ENTER_ACTION.
+     *  DONE, NEXT, PREVIOUS, NONE and UNSPECIFIED are excluded because TextView adds DONE or
+     *  NEXT to ordinary multi-line EditTexts by itself, and those fields must keep the newline. */
     public static boolean isRealEditorAction(final int actionId) {
         return switch (actionId) {
-            case EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND,
-                 EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_PREVIOUS -> true;
+            case EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND -> true;
             default -> false;
         };
     }

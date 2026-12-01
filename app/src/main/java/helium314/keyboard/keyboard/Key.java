@@ -21,6 +21,8 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.PopupSet;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.StringUtils;
+import helium314.keyboard.latin.settings.Settings;
+import helium314.keyboard.latin.settings.SettingsValues;
 import helium314.keyboard.latin.utils.PopupKeysUtilsKt;
 import helium314.keyboard.latin.utils.ToolbarKey;
 import helium314.keyboard.latin.utils.ToolbarUtilsKt;
@@ -367,6 +369,12 @@ public class Key implements Comparable<Key> {
         final PopupKeySpec[] filteredPopupKeys = PopupKeySpec.removeRedundantPopupKeys(
                 popupKeys, lettersOnBaseLayout);
         return (filteredPopupKeys == popupKeys) ? key : new Key(key, filteredPopupKeys);
+    }
+
+    private static boolean enterLongPressInsertsNewline() {
+        // Before settings are loaded, keep the default (on), same as InputTypeUtils.
+        final SettingsValues values = Settings.getValues();
+        return values == null || values.mEnterTapSends;
     }
 
     private static boolean needsToUpcase(int labelFlags, KeyboardElement keyboardElement) {
@@ -1182,8 +1190,10 @@ public class Key implements Comparable<Key> {
             }
 
             // action flags don't need to be specified, they can be deduced from the key
+            final boolean enterLongPressInsertsNewline = enterLongPressInsertsNewline()
+                    && (mCode == Constants.CODE_ENTER || mCode == KeyCode.SHIFT_ENTER);
             if (mCode == Constants.CODE_SPACE
-                    || mCode == Constants.CODE_ENTER
+                    || enterLongPressInsertsNewline
                     || mCode == KeyCode.LANGUAGE_SWITCH
                     || (mCode == KeyCode.SYMBOL_ALPHA && !params.mId.getElement().isAlphabet())
             )

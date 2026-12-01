@@ -809,6 +809,21 @@ class InputLogicTest {
         assertEquals("hello\n", text)
     }
 
+    @Test fun enterTapInsertsNewlineForTextViewAddedDoneOrNext() {
+        // A plain multi-line EditText gets DONE (last field) or NEXT (non-last) plus
+        // NO_ENTER_ACTION from Android's TextView. Tap must still insert a newline there.
+        for (action in listOf(EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_NEXT)) {
+            ShadowInputMethodService.reset()
+            currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            ShadowInputMethodService.currentImeOptions =
+                action or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+            setText("hello")
+            enterKeyPress()
+            assertEquals(-1, ShadowInputMethodService.lastPerformedEditorAction)
+            assertEquals("hello\n", text)
+        }
+    }
+
     @Test fun enterTapInsertsNewlineWhenSettingDisabled() {
         latinIME.prefs().edit { putBoolean(Settings.PREF_ENTER_TAP_SENDS, false) }
         currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE

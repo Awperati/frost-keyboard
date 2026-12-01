@@ -297,10 +297,10 @@
     <string name="more_keys_strip_description">More keys</string>
     <!-- Title for input language & layout selection screen -->
     <string name="language_and_layouts_title">Languages &amp; Layouts</string>
-    <!-- Title of the setting to make tapping the Enter key perform the field's editor action (Send, Go, Search, Done) -->
+    <!-- Title of the setting to make tapping the Enter key perform the field's editor action (Send, Go, Search) -->
     <string name="enter_tap_sends">Tap Enter to send</string>
     <!-- Description of the "tap Enter to send" setting -->
-    <string name="enter_tap_sends_summary">When the field has a Send, Go, Search or Done action, tap Enter performs it even in multi-line fields. Long-press Enter always inserts a new line</string>
+    <string name="enter_tap_sends_summary">When the field has a Send, Go or Search action, tap Enter performs it even in multi-line fields. Long-press Enter inserts a new line (and replaces Enter\'s long-press popups while this is on)</string>
     <!-- Title of the setting to enable number row -->
     <string name="number_row">Number row</string>
     <!-- Description of the settings to enable number row -->
