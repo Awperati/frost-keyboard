@@ -230,7 +230,7 @@ public class SettingsValues {
         mUrlDetectionEnabled = prefs.getBoolean(Settings.PREF_URL_DETECTION, Defaults.PREF_URL_DETECTION);
         mAutoCorrectionEnabledPerUserSettings = prefs.getBoolean(Settings.PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION);
         mAppNoSuggestionsOverride = FrostAutocorrectOverride.INSTANCE.shouldOverride(
-                mInputAttributes.mInputType,
+                mInputAttributes.mOriginalInputType,
                 mInputAttributes.mNoLearning,
                 prefs.getBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, Defaults.PREF_ALWAYS_INCOGNITO_MODE),
                 prefs.getBoolean(Settings.PREF_AUTOCORRECT_IN_APP_DISABLED_FIELDS, Defaults.PREF_AUTOCORRECT_IN_APP_DISABLED_FIELDS));

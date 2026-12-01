@@ -11,6 +11,12 @@ import android.text.InputType
  * suggestions are commonly unwanted (FILTER, WEB_EDIT_TEXT) are eligible. Password, email,
  * web address (URI), phonetic, number, phone, datetime and private/incognito fields are never
  * eligible, so the override can not leak into sensitive input.
+ *
+ * The decision is always made on the inputType the app reported itself, never on the one that
+ * {@link helium314.keyboard.compat.AppWorkarounds} adjusted it to. For Firefox and forks that
+ * workaround injects NO_SUGGESTIONS (and WEB_EDIT_TEXT) on purpose, because JS does not handle
+ * the composing region well; those injected flags must not re-enable composing via this override.
+ * A WEB_EDIT_TEXT variation that the app itself asked for (non-Firefox fields) still qualifies.
  */
 object FrostAutocorrectOverride {
     fun isSensitiveInputType(inputType: Int): Boolean {
@@ -32,12 +38,14 @@ object FrostAutocorrectOverride {
     }
 
     fun shouldOverride(
-        inputType: Int,
+        originalInputType: Int,
         noLearning: Boolean,
         incognito: Boolean,
         settingEnabled: Boolean
     ): Boolean {
         if (!settingEnabled || noLearning || incognito) return false
-        return asksForNoSuggestions(inputType) && !isSensitiveInputType(inputType)
+        // This is what the app reported, before AppWorkarounds. Never use the adjusted
+        // inputType here: its injected NO_SUGGESTIONS / WEB_EDIT_TEXT must not unlock composing.
+        return asksForNoSuggestions(originalInputType) && !isSensitiveInputType(originalInputType)
     }
 }
