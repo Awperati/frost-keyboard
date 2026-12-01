@@ -38,6 +38,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -115,6 +117,33 @@ class EnterLongPressTest {
         val enter = enterKey(keyboard, Constants.CODE_ENTER)
         assertEquals(null, enter.popupKeys)
         assertTrue(enter.isLongPressEnabled)
+    }
+
+    @Test fun flippingEnterTapSendsRebuildsCachedKeyboardsBothWays() {
+        KeyboardLayoutSet.onKeyboardThemeChanged()
+        val editorInfo = passwordEditorInfo()
+
+        setEnterTapSends(false)
+        val offKeyboard = buildLayoutSet(editorInfo).getKeyboard(KeyboardElement.ALPHABET)
+        assertFalse(enterKey(offKeyboard, Constants.CODE_ENTER).isLongPressEnabled)
+        assertSame(offKeyboard, buildLayoutSet(editorInfo).getKeyboard(KeyboardElement.ALPHABET))
+
+        setEnterTapSends(true)
+        val onKeyboard = buildLayoutSet(editorInfo).getKeyboard(KeyboardElement.ALPHABET)
+        assertNotSame(offKeyboard, onKeyboard)
+        assertTrue(enterKey(onKeyboard, Constants.CODE_ENTER).isLongPressEnabled)
+
+        setEnterTapSends(false)
+        val offAgainKeyboard = buildLayoutSet(editorInfo).getKeyboard(KeyboardElement.ALPHABET)
+        assertNotSame(onKeyboard, offAgainKeyboard)
+        assertFalse(enterKey(offAgainKeyboard, Constants.CODE_ENTER).isLongPressEnabled)
+    }
+
+    private fun buildLayoutSet(editorInfo: EditorInfo): KeyboardLayoutSet {
+        val builder = KeyboardLayoutSet.Builder(latinIME, editorInfo, Settings.getValues())
+        builder.setSubtype(RichInputMethodSubtype.get(subtype()))
+        builder.setKeyboardGeometry(500, 300)
+        return builder.build()
     }
 
     private fun setEnterTapSends(enabled: Boolean) {
