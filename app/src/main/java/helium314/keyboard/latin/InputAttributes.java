@@ -16,7 +16,6 @@ import helium314.keyboard.latin.utils.Log;
 import helium314.keyboard.latin.utils.InputTypeUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 
 import static helium314.keyboard.latin.common.Constants.ImeOption.NO_FLOATING_GESTURE_PREVIEW;
 import static helium314.keyboard.latin.common.Constants.ImeOption.NO_MICROPHONE;
@@ -46,6 +45,8 @@ public final class InputAttributes {
     final public boolean mDisableGestureFloatingPreviewText;
     final public boolean mIsGeneralTextInput;
     final public int mInputType;
+    /** The inputType exactly as reported by the app, before {@link AppWorkarounds} adjustment. */
+    final public int mOriginalInputType;
     final private EditorInfo mEditorInfo;
     final private String mPackageNameForPrivateImeOptions;
 
@@ -54,7 +55,8 @@ public final class InputAttributes {
         mEditorInfo = editorInfo;
         mPackageNameForPrivateImeOptions = packageNameForPrivateImeOptions;
         mTargetApplicationPackageName = null != editorInfo ? editorInfo.packageName : null;
-        mInputType = AppWorkarounds.INSTANCE.adjustInputType(null != editorInfo ? editorInfo.inputType : 0, mTargetApplicationPackageName);
+        mOriginalInputType = null != editorInfo ? editorInfo.inputType : 0;
+        mInputType = AppWorkarounds.INSTANCE.adjustInputType(mOriginalInputType, mTargetApplicationPackageName);
         final int inputClass = mInputType & InputType.TYPE_MASK_CLASS;
         mIsPasswordField = InputTypeUtils.isPasswordInputType(mInputType)
                 || InputTypeUtils.isVisiblePasswordInputType(mInputType);
@@ -242,7 +244,76 @@ public final class InputAttributes {
             flagsArray.add("TYPE_TEXT_FLAG_AUTO_CORRECT");
         if (0 != (flags & InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE))
             flagsArray.add("TYPE_TEXT_FLAG_AUTO_COMPLETE");
-        return flagsArray.isEmpty() ? "" : Arrays.toString(flagsArray.toArray());
+        return String.join(", ", flagsArray);
+    }
+
+    /**
+     * Human readable decoding of an inputType, used by the "Show field info" debug toggle.
+     */
+    public static String describeInputType(final int inputType) {
+        final int inputClass = inputType & InputType.TYPE_MASK_CLASS;
+        final int variation = inputType & InputType.TYPE_MASK_VARIATION;
+        final String variationString = toVariationString(inputClass, variation);
+        final String flagsString = toFlagsString(inputType & InputType.TYPE_MASK_FLAGS);
+        final StringBuilder sb = new StringBuilder(toInputClassString(inputClass));
+        if (!variationString.isEmpty()) sb.append(" + ").append(variationString);
+        if (!flagsString.isEmpty()) sb.append(" + ").append(flagsString);
+        return sb.toString();
+    }
+
+    /**
+     * Human readable decoding of imeOptions, used by the "Show field info" debug toggle.
+     */
+    public static String describeImeOptions(final int imeOptions) {
+        final ArrayList<String> parts = new ArrayList<>();
+        final int action = imeOptions & EditorInfo.IME_MASK_ACTION;
+        parts.add(switch (action) {
+            case EditorInfo.IME_ACTION_GO -> "IME_ACTION_GO";
+            case EditorInfo.IME_ACTION_SEARCH -> "IME_ACTION_SEARCH";
+            case EditorInfo.IME_ACTION_SEND -> "IME_ACTION_SEND";
+            case EditorInfo.IME_ACTION_NEXT -> "IME_ACTION_NEXT";
+            case EditorInfo.IME_ACTION_DONE -> "IME_ACTION_DONE";
+            case EditorInfo.IME_ACTION_PREVIOUS -> "IME_ACTION_PREVIOUS";
+            case EditorInfo.IME_ACTION_NONE -> "IME_ACTION_NONE";
+            default -> "IME_ACTION_UNSPECIFIED";
+        });
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION))
+            parts.add("IME_FLAG_NO_ENTER_ACTION");
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_NO_EXTRACT_UI))
+            parts.add("IME_FLAG_NO_EXTRACT_UI");
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_NO_FULLSCREEN))
+            parts.add("IME_FLAG_NO_FULLSCREEN");
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING))
+            parts.add("IME_FLAG_NO_PERSONALIZED_LEARNING");
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_FORCE_ASCII))
+            parts.add("IME_FLAG_FORCE_ASCII");
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_NAVIGATE_NEXT))
+            parts.add("IME_FLAG_NAVIGATE_NEXT");
+        if (0 != (imeOptions & EditorInfo.IME_FLAG_NAVIGATE_PREVIOUS))
+            parts.add("IME_FLAG_NAVIGATE_PREVIOUS");
+        return String.join(" + ", parts);
+    }
+
+    /**
+     * Field information for the "Show field info" debug toggle: what the app reported and what
+     * the keyboard made of it. The suggestions/autocorrect decision is appended by the caller,
+     * because it also depends on user settings.
+     */
+    @NonNull
+    public String getFieldInfoDebugString() {
+        final StringBuilder sb = new StringBuilder();
+        sb.append("pkg=").append(mTargetApplicationPackageName == null ? "?" : mTargetApplicationPackageName);
+        sb.append(" inputType=0x").append(String.format("%08x", mInputType));
+        sb.append(" [").append(describeInputType(mInputType)).append("]");
+        if (mOriginalInputType != mInputType) {
+            sb.append(" appReported=0x").append(String.format("%08x", mOriginalInputType));
+            sb.append(" [").append(describeInputType(mOriginalInputType)).append("]");
+        }
+        final int imeOptions = mEditorInfo == null ? 0 : mEditorInfo.imeOptions;
+        sb.append(" imeOptions=0x").append(String.format("%08x", imeOptions));
+        sb.append(" [").append(describeImeOptions(imeOptions)).append("]");
+        if (mNoLearning) sb.append(" noLearning");
+        return sb.toString();
     }
 
     // Pretty print

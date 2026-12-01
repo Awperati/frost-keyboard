@@ -65,6 +65,7 @@ import helium314.keyboard.latin.common.ViewOutlineProviderUtilsKt;
 import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.inputlogic.InputLogic;
 import helium314.keyboard.latin.personalization.PersonalizationHelper;
+import helium314.keyboard.latin.settings.DebugSettings;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.settings.SettingsSubtype;
 import helium314.keyboard.latin.settings.SettingsValues;
@@ -911,6 +912,14 @@ public class LatinIME extends InputMethodService implements
         // In landscape mode, this method gets called without the input view being created.
         if (mainKeyboardView == null) {
             return;
+        }
+
+        if (KtxKt.prefs(this).getBoolean(DebugSettings.PREF_SHOW_FIELD_INFOS, false)) {
+            final SettingsValues fieldInfoSettings = mSettings.getCurrent();
+            switcher.showToast(fieldInfoSettings.mInputAttributes.getFieldInfoDebugString()
+                    + " -> autocorrect=" + (fieldInfoSettings.mAutoCorrectEnabled ? "on" : "off")
+                    + " suggestions=" + (fieldInfoSettings.needsToLookupSuggestions() ? "on" : "off")
+                    + (fieldInfoSettings.mAppNoSuggestionsOverride ? " (app no-suggestions override)" : ""), false);
         }
 
         // Update to a gesture consumer with the current editor and IME state.
