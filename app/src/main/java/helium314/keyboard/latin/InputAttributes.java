@@ -8,6 +8,7 @@ package helium314.keyboard.latin;
 
 import android.os.Build;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.view.inputmethod.EditorInfo;
 
 import helium314.keyboard.latin.common.StringUtilsKt;
@@ -244,7 +245,7 @@ public final class InputAttributes {
             flagsArray.add("TYPE_TEXT_FLAG_AUTO_CORRECT");
         if (0 != (flags & InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE))
             flagsArray.add("TYPE_TEXT_FLAG_AUTO_COMPLETE");
-        return String.join(", ", flagsArray);
+        return TextUtils.join(", ", flagsArray);
     }
 
     /**
@@ -291,7 +292,7 @@ public final class InputAttributes {
             parts.add("IME_FLAG_NAVIGATE_NEXT");
         if (0 != (imeOptions & EditorInfo.IME_FLAG_NAVIGATE_PREVIOUS))
             parts.add("IME_FLAG_NAVIGATE_PREVIOUS");
-        return String.join(" + ", parts);
+        return TextUtils.join(" + ", parts);
     }
 
     /**

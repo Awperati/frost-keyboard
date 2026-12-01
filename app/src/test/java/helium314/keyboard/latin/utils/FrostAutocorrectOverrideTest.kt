@@ -8,6 +8,7 @@ import helium314.keyboard.latin.InputAttributes
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -28,10 +29,9 @@ class FrostAutocorrectOverrideTest {
     private fun firefoxAdjust(inputType: Int) =
         AppWorkarounds.adjustInputType(inputType, "org.mozilla.firefox")
 
-    // Values are the inputTypes a YouTube-like comment/chat box may report: a plain text field
-    // that explicitly asks for no suggestions, plus the filter/web variations used by search and
-    // browser comment boxes.
-    private val fieldsAppsAskSuggestionsOff = listOf(
+    // Native inputTypes a YouTube-like comment/chat box may report: a plain text field that
+    // explicitly asks for no suggestions, plus the native filter variation used by search boxes.
+    private val nativeFieldsAppsAskSuggestionsOff = listOf(
         "text + NO_SUGGESTIONS" to text(flags = InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS),
         "multi-line text + NO_SUGGESTIONS" to text(
             flags = InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -45,10 +45,23 @@ class FrostAutocorrectOverrideTest {
             InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         ),
         "filter variation" to text(InputType.TYPE_TEXT_VARIATION_FILTER),
+    )
+
+    // Web fields stay off, even when the app itself sets NO_SUGGESTIONS: these are often
+    // username or one-time-code boxes (autocorrect="off"), where suggestions/learning are wrong.
+    private val webFields = listOf(
         "web edit text variation" to text(InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT),
         "multi-line web edit text" to text(
             InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
             InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        ),
+        "web edit text + NO_SUGGESTIONS" to text(
+            InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        ),
+        "web edit text + FILTER-like flags" to text(
+            InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         ),
     )
 
@@ -69,12 +82,26 @@ class FrostAutocorrectOverrideTest {
         "TYPE_NULL" to InputType.TYPE_NULL,
     )
 
-    @Test fun fieldsThatOnlyAskForNoSuggestionsAreOverridden() {
-        for ((name, inputType) in fieldsAppsAskSuggestionsOff) {
+    @Test fun nativeFieldsThatOnlyAskForNoSuggestionsAreOverridden() {
+        for ((name, inputType) in nativeFieldsAppsAskSuggestionsOff) {
             // The override is only meaningful when the field actually asks for no suggestions.
             val asks = FrostAutocorrectOverride.asksForNoSuggestions(inputType)
             assertTrue(asks, "$name should be seen as asking for no suggestions")
             assertTrue(override(inputType), "$name should get suggestions and autocorrect")
+        }
+    }
+
+    @Test fun webFieldsStayOffEvenWithTheirOwnNoSuggestions() {
+        for ((name, inputType) in webFields) {
+            assertTrue(
+                FrostAutocorrectOverride.isWebVariation(inputType),
+                "$name must be treated as a web field"
+            )
+            assertFalse(
+                FrostAutocorrectOverride.asksForNoSuggestions(inputType),
+                "$name must not be seen as asking for no suggestions"
+            )
+            assertFalse(override(inputType), "$name must keep suggestions and autocorrect off")
         }
     }
 
@@ -105,7 +132,7 @@ class FrostAutocorrectOverrideTest {
     }
 
     @Test fun settingOffKeepsTheOldBehaviour() {
-        for ((name, inputType) in fieldsAppsAskSuggestionsOff) {
+        for ((name, inputType) in nativeFieldsAppsAskSuggestionsOff + webFields) {
             assertFalse(
                 override(inputType, settingEnabled = false),
                 "$name must be unchanged when the setting is off"
@@ -124,7 +151,10 @@ class FrostAutocorrectOverrideTest {
             adjusted and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0,
             "the workaround injects NO_SUGGESTIONS for Firefox web fields"
         )
-        assertTrue(FrostAutocorrectOverride.asksForNoSuggestions(adjusted))
+        assertTrue(
+            FrostAutocorrectOverride.isWebVariation(adjusted),
+            "the workaround also makes it a web field, which never qualifies"
+        )
         // The decision uses the app's original inputType, so the injected flags do not count.
         assertFalse(override(appReported), "a Firefox workaround field must keep composing off")
     }
@@ -153,6 +183,25 @@ class FrostAutocorrectOverrideTest {
         // A non-Firefox package is not touched by AppWorkarounds.
         assertTrue(AppWorkarounds.adjustInputType(appReported, "com.google.android.youtube") == appReported)
         assertTrue(override(appReported), "the app's own NO_SUGGESTIONS still gets suggestions back")
+    }
+
+    @Test fun decoderJoinsNamesWithoutStringJoinApi() {
+        val inputType = text(
+            InputType.TYPE_TEXT_VARIATION_FILTER,
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        )
+        val decoded = InputAttributes.describeInputType(inputType)
+        assertTrue(decoded.contains("TYPE_CLASS_TEXT"), decoded)
+        assertTrue(decoded.contains("TYPE_TEXT_VARIATION_FILTER"), decoded)
+        assertTrue(decoded.contains("TYPE_TEXT_FLAG_NO_SUGGESTIONS"), decoded)
+        assertTrue(decoded.contains("TYPE_TEXT_FLAG_MULTI_LINE"), decoded)
+
+        val imeOptions = EditorInfo.IME_ACTION_SEND or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        val decodedOptions = InputAttributes.describeImeOptions(imeOptions)
+        assertTrue(decodedOptions.contains("IME_ACTION_SEND"), decodedOptions)
+        assertTrue(decodedOptions.contains("IME_FLAG_NO_ENTER_ACTION"), decodedOptions)
+
+        assertEquals("IME_ACTION_NONE", InputAttributes.describeImeOptions(EditorInfo.IME_ACTION_NONE))
     }
 
     @Test fun fieldInfoToastStillShowsTheOriginalInputType() {

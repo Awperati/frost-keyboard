@@ -153,8 +153,8 @@ public class SettingsValues {
     public final float mKeypressSoundVolume;
     public final boolean mAutoCorrectionEnabledPerUserSettings;
     /** True when the "Autocorrect in apps that turn it off" setting keeps suggestions and
-     *  autocorrect in this field, i.e. the app asked for no suggestions but the field is not
-     *  sensitive and the user allows the override. */
+     *  autocorrect in this field, i.e. a native field asked for no suggestions but is neither
+     *  sensitive nor a web field, and the user allows the override. */
     public final boolean mAppNoSuggestionsOverride;
     public final boolean mAutoCorrectCapitalizedSuggestion;
     public final boolean mBackspaceRevertsAutocorrect;

@@ -145,7 +145,7 @@
     <!-- Option to keep suggestions and autocorrect in fields where an app asked to turn them off -->
     <string name="autocorrect_in_app_disabled_fields">Autocorrect in apps that turn it off</string>
     <!-- Description for autocorrect_in_app_disabled_fields -->
-    <string name="autocorrect_in_app_disabled_fields_summary">Keep suggestions and autocorrect when an app marks a text field as not wanting them. Password, email, web address, number and private/incognito fields are never affected.</string>
+    <string name="autocorrect_in_app_disabled_fields_summary">Keep suggestions and autocorrect when a native app marks a text field as not wanting them. Password, email, web (browser/WebView) fields, web address, number and private/incognito fields are never affected.</string>
     <!-- Option to change the confidence level of the auto correction -->
     <string name="auto_correction_confidence">Auto-correction confidence</string>
     <!-- Option to enable auto correction for shortcuts (will correct shortcut to the actual word) -->
