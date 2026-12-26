@@ -324,6 +324,10 @@ f""", // no newline at the end
         assertIsExpected("""[[{ "code":   32, "label": "space" }]]""", Expected(32, icon = "space_key", background = Key.BACKGROUND_TYPE_SPACEBAR))
     }
 
+    @Test fun gifKey() { // Frost: the GIF key on the emoji page
+        assertIsExpected("""[[{ "label": "GIF|!code/key_gif", "type": "function" }]]""", Expected(KeyCode.GIF, "GIF", background = Key.BACKGROUND_TYPE_FUNCTIONAL))
+    }
+
     @Test fun emojiKey() {
         assertIsExpected("""[[{ "label": "emoji" }]]""", Expected(KeyCode.EMOJI, icon = "emoji", background = Key.BACKGROUND_TYPE_FUNCTIONAL))
     }

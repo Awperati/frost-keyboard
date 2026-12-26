@@ -25,6 +25,7 @@ class FrostShiftTest {
         override fun setAlphabetKeyboard(shiftMode: ShiftMode) { shift = shiftMode }
         override fun setEmojiKeyboard() {}
         override fun setClipboardKeyboard() {}
+        override fun setGifKeyboard() {}
         override fun setNumpadKeyboard() {}
         override fun setDpadKeyboard() {}
         override fun setSymbolsKeyboard() {}

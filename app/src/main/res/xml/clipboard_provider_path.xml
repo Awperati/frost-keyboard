@@ -3,4 +3,8 @@
     <files-path
         name="clipboard_data"
         path="clipboard/"/>
+    <!-- Frost: the GIF library (keyboard/gif/GifStore.kt) -->
+    <files-path
+        name="gif_library"
+        path="gifs/"/>
 </paths>

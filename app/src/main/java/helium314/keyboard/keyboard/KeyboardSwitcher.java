@@ -14,6 +14,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -34,6 +35,8 @@ import androidx.annotation.Nullable;
 
 import helium314.keyboard.event.Event;
 import helium314.keyboard.keyboard.clipboard.ClipboardHistoryView;
+import helium314.keyboard.keyboard.gif.GifPanelView;
+import helium314.keyboard.keyboard.gif.GifStore;
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView;
 import helium314.keyboard.keyboard.internal.KeyboardState;
 import helium314.keyboard.keyboard.internal.LayoutDirective;
@@ -76,6 +79,7 @@ public final class KeyboardSwitcher {
     private SuggestionStripView mSuggestionStripView;
     private FrameLayout mStripContainer;
     private ClipboardHistoryView mClipboardHistoryView;
+    private GifPanelView mGifPanelView;
     private TextView mFakeToastView;
     private ImageView mBackgroundGatheringIndicator;
     private LatinIME mLatinIME;
@@ -175,10 +179,15 @@ public final class KeyboardSwitcher {
                 Log.e(TAG, "even fallback to defaults failed: " + e2.getKeyboardId(), e2.getCause());
             }
         }
+        // Frost: back from the GIF picker, show the GIF panel again
+        if (editorInfo != null && mGifPanelView != null
+                && GifStore.INSTANCE.takeReturn(editorInfo.packageName, SystemClock.uptimeMillis())) {
+            mState.setLayout(LayoutDirective.Utility.GIF);
+        }
     }
 
     public void saveKeyboardState() {
-        if (getKeyboard() != null || isShowingEmojiPalettes() || isShowingClipboardHistory()) {
+        if (getKeyboard() != null || isShowingEmojiPalettes() || isShowingClipboardHistory() || isShowingGifPanel()) {
             mState.onSaveKeyboardState();
         }
     }
@@ -251,6 +260,13 @@ public final class KeyboardSwitcher {
         mSuggestionStripView.setVisibility(stripVisibility);
         mClipboardHistoryView.setVisibility(View.GONE);
         mClipboardHistoryView.stopClipboardHistory();
+        hideGifPanel();
+    }
+
+    private void hideGifPanel() {
+        if (mGifPanelView == null) return;
+        mGifPanelView.setVisibility(View.GONE);
+        mGifPanelView.stopGifPanel();
     }
 
     public void toggleLayout(@NonNull LayoutDirective.Utility layout, int autoCapsFlags, @Nullable RecapitalizeMode recapitalizeMode) {
@@ -279,7 +295,7 @@ public final class KeyboardSwitcher {
     }
 
     public KeyboardSwitchState getKeyboardSwitchState() {
-        boolean hidden = !isShowingEmojiPalettes() && !isShowingClipboardHistory()
+        boolean hidden = !isShowingEmojiPalettes() && !isShowingClipboardHistory() && !isShowingGifPanel()
                 && (mKeyboardLayoutSet == null
                 || mKeyboardView == null
                 || !mKeyboardView.isShown());
@@ -314,6 +330,7 @@ public final class KeyboardSwitcher {
 
                 mClipboardHistoryView.stopClipboardHistory();
                 mClipboardHistoryView.setVisibility(View.GONE);
+                hideGifPanel();
 
                 mMainKeyboardFrame.setVisibility(View.VISIBLE);
                 mKeyboardView.setVisibility(View.VISIBLE);
@@ -368,12 +385,15 @@ public final class KeyboardSwitcher {
         // Reload the entire keyboard, and switch to the previous layout
         final boolean wasEmoji = isShowingEmojiPalettes();
         final boolean wasClipboard = isShowingClipboardHistory();
+        final boolean wasGif = isShowingGifPanel();
         loadKeyboard(mLatinIME.getCurrentInputEditorInfo(), Settings.getValues(),
                 mLatinIME.getCurrentAutoCapsState(), mLatinIME.getCurrentRecapitalizeState(), null);
         if (wasEmoji) {
             setEmojiKeyboard();
         } else if (wasClipboard) {
             setClipboardKeyboard();
+        } else if (wasGif) {
+            mState.setLayout(LayoutDirective.Utility.GIF);
         }
     }
 
@@ -474,8 +494,12 @@ public final class KeyboardSwitcher {
         return mClipboardHistoryView != null && mClipboardHistoryView.isShown();
     }
 
+    public boolean isShowingGifPanel() {
+        return mGifPanelView != null && mGifPanelView.isShown();
+    }
+
     public boolean isShowingPopupKeysPanel() {
-        if (isShowingEmojiPalettes() || isShowingClipboardHistory()) {
+        if (isShowingEmojiPalettes() || isShowingClipboardHistory() || isShowingGifPanel()) {
             return false;
         }
         return mKeyboardView.isShowingPopupKeysPanel();
@@ -490,6 +514,8 @@ public final class KeyboardSwitcher {
             return mEmojiPalettesView;
         } else if (isShowingClipboardHistory()) {
             return mClipboardHistoryView;
+        } else if (isShowingGifPanel()) {
+            return mGifPanelView;
         }
         return mKeyboardView;
     }
@@ -523,6 +549,9 @@ public final class KeyboardSwitcher {
         if (mClipboardHistoryView != null) {
             mClipboardHistoryView.stopClipboardHistory();
         }
+        if (mGifPanelView != null) {
+            mGifPanelView.stopGifPanel();
+        }
     }
 
     public void trimMemory() {
@@ -551,6 +580,8 @@ public final class KeyboardSwitcher {
         mMainKeyboardFrame = mCurrentInputView.findViewById(R.id.main_keyboard_frame);
         mEmojiPalettesView = mCurrentInputView.findViewById(R.id.emoji_palettes_view);
         mClipboardHistoryView = mCurrentInputView.findViewById(R.id.clipboard_history_view);
+        mGifPanelView = mCurrentInputView.findViewById(R.id.gif_panel_view);
+        mGifPanelView.setHardwareAcceleratedDrawingEnabled(isHardwareAcceleratedDrawingEnabled);
         mFakeToastView = mCurrentInputView.findViewById(R.id.fakeToast);
 
         mKeyboardViewWrapper = mCurrentInputView.findViewById(R.id.keyboard_view_wrapper);
@@ -657,6 +688,7 @@ public final class KeyboardSwitcher {
             mClipboardStripScrollView.setVisibility(View.GONE);
             mEmojiTabStripView.setVisibility(View.VISIBLE);
             mClipboardHistoryView.setVisibility(View.GONE);
+            hideGifPanel();
             mEmojiPalettesView.startEmojiPalettes(mKeyboardView.getKeyVisualAttribute(),
                 mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
             mEmojiPalettesView.setVisibility(View.VISIBLE);
@@ -678,9 +710,31 @@ public final class KeyboardSwitcher {
             mClipboardStripScrollView.post(() -> mClipboardStripScrollView.fullScroll(HorizontalScrollView.FOCUS_RIGHT));
             mClipboardStripScrollView.setVisibility(View.VISIBLE);
             mEmojiPalettesView.setVisibility(View.GONE);
+            hideGifPanel();
             mClipboardHistoryView.startClipboardHistory(mLatinIME.getClipboardHistoryManager(), mKeyboardView.getKeyVisualAttribute(),
                 mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
             mClipboardHistoryView.setVisibility(View.VISIBLE);
+        }
+
+        @Override
+        public void setGifKeyboard() {
+            if (DEBUG_ACTION) {
+                Log.d(TAG, "setGifKeyboard");
+            }
+            mMainKeyboardFrame.setVisibility(View.VISIBLE);
+            // as for the clipboard: the keyboard view is hidden, the panel takes its place
+            mKeyboardView.setVisibility(View.GONE);
+            mEmojiTabStripView.setVisibility(View.GONE);
+            mSuggestionStripView.setVisibility(View.GONE);
+            mClipboardStripScrollView.setVisibility(View.GONE);
+            mStripContainer.setVisibility(View.GONE);
+            mEmojiPalettesView.stopEmojiPalettes();
+            mEmojiPalettesView.setVisibility(View.GONE);
+            mClipboardHistoryView.stopClipboardHistory();
+            mClipboardHistoryView.setVisibility(View.GONE);
+            mGifPanelView.startGifPanel(mKeyboardView.getKeyVisualAttribute(),
+                mLatinIME.getCurrentInputEditorInfo(), mLatinIME.mKeyboardActionListener);
+            mGifPanelView.setVisibility(View.VISIBLE);
         }
 
         @Override

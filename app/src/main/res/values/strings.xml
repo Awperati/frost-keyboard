@@ -1322,5 +1322,14 @@ New dictionary:
      string will probably be removed once data gathering is finished (end of 2026 latest) -->
     <string name="gesture_data_swipe_o_scope">Tool for visualizing gesture data: &lt;a href=%s&gt;Swipe-O-Scope&lt;/a&gt;</string>
 
+    <!-- Frost: GIF panel -->
+    <string name="gif_add">+\nAdd GIFs</string>
+    <string name="gif_done">Done</string>
+    <string name="gif_remove">Remove</string>
+    <string name="gif_empty">Add GIFs from your photos. Tap one to send it. Hold one to remove GIFs.</string>
+    <string name="gif_not_accepted">This app does not take GIFs here</string>
+    <string name="gif_add_failed">Some files were not added. Only GIFs up to 20 MB can be added.</string>
+    <string name="gif_picker_missing">No photo picker found on this phone</string>
+
     <!-- new strings should go above the section for gesture data gathering -->
 </resources>

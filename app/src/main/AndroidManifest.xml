@@ -86,6 +86,11 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:theme="@style/TransparentActivityTheme" android:excludeFromRecents="true" android:noHistory="true"
             android:windowSoftInputMode="adjustResize|stateAlwaysVisible" android:configChanges="orientation|screenSize"/>
 
+        <!-- Frost: picks GIFs for the GIF panel. Own empty task, so closing it returns to the app being typed in. -->
+        <activity android:name="helium314.keyboard.keyboard.gif.GifPickerActivity" android:exported="false"
+            android:theme="@style/TransparentActivityTheme" android:excludeFromRecents="true"
+            android:taskAffinity="" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"/>
+
         <!-- Broadcast receivers -->
         <receiver android:name="SystemBroadcastReceiver"
                 android:exported="true">
