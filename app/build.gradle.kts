@@ -36,8 +36,8 @@ android {
         applicationId = "app.frosttech.keyboard"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4204
-        versionName = "4.2.3"
+        versionCode = 4205
+        versionName = "4.2.4"
         ndk {
             abiFilters.clear()
             // per build type below: release = arm64-v8a (the Pixel 8), debug = arm64-v8a + x86_64 (the test emulator)
